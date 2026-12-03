@@ -6,7 +6,8 @@
  * ========================================================
  */
 
-// 1. 來自主管資料庫 BarmagSqlQC.dbo.ConsumptionSummary_Table 的 14 筆真實數據 (支援資料庫動態載入)
+// 1. 來自主管資料庫 BarmagSqlQC.dbo.ConsumptionSummary_Table 的 13 筆現役機台數據
+// (已依廠內規範移除停用之 T2227+YT5355；複合油劑以 XF-5010 為主，乳化濃度為 20%)
 let consumptionData = [
   { id: 1, oil_type: 'B-1823', machine_no: '011', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 1354.752, neat_oil_consumption: 162.5696 },
   { id: 2, oil_type: 'P-1213', machine_no: '001', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 652.3082, neat_oil_consumption: 97.8458 },
@@ -20,8 +21,7 @@ let consumptionData = [
   { id: 10, oil_type: 'T-2227', machine_no: '012', start_date: '2026-05-20', end_date: '2026-05-21', emulsion_consumption: 850.176, neat_oil_consumption: 68.0143 },
   { id: 11, oil_type: 'T-2227', machine_no: '013', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 172.8, neat_oil_consumption: 15.2064 },
   { id: 12, oil_type: 'T-2227', machine_no: '014', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 538.6752, neat_oil_consumption: 43.0934 },
-  { id: 13, oil_type: 'T2227+YT5355', machine_no: '004', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 403.5135, neat_oil_consumption: 48.4211 },
-  { id: 14, oil_type: 'XF-5010+T-2124', machine_no: '013', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 354.24, neat_oil_consumption: 42.509 }
+  { id: 13, oil_type: 'XF-5010', machine_no: '013', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 354.24, neat_oil_consumption: 70.848 }
 ];
 
 // 計算日期跨度天數 (結束日期 - 開始日期 + 1，確保包含首尾完整運作日)
@@ -34,19 +34,23 @@ function calcDays(startStr, endStr) {
   return isNaN(diffDays) || diffDays <= 0 ? 1 : diffDays;
 }
 
-// 2. 6 大油種配置（以真實每日平均原油耗量 d 為基準）
+// 2. 5 大現役油種配置 (T2227+YT5355 已停用刪除；XF-5010 複合主劑濃度 20%，日耗 70.848 ÷ 3 = 23.62 KG/天)
 const defaultOilConfigs = [
   {
     code: 'B-1823',
-    baseDailyDemand: 54.19,     // d (KG/天，162.57 ÷ 3天)
-    currentStock: 600.0,        // 目前庫存值 (KG)
+    concPct: 12,
+    isCompound: false,
+    baseDailyDemand: 54.19,
+    currentStock: 600.0,
     initialStock: 600.0,
-    leadTime: 5,                // L (天)
-    safetyStock: 150.0          // SS (KG)
+    leadTime: 5,
+    safetyStock: 150.0
   },
   {
     code: 'P-1213',
-    baseDailyDemand: 77.41,     // d (KG/天，232.22 ÷ 3天)
+    concPct: 15,
+    isCompound: false,
+    baseDailyDemand: 77.41,
     currentStock: 750.0,
     initialStock: 750.0,
     leadTime: 5,
@@ -54,7 +58,9 @@ const defaultOilConfigs = [
   },
   {
     code: 'T-1206',
-    baseDailyDemand: 131.33,    // d (KG/天，393.98 ÷ 3天)
+    concPct: 15,
+    isCompound: false,
+    baseDailyDemand: 131.33,
     currentStock: 800.0,
     initialStock: 800.0,
     leadTime: 5,
@@ -62,27 +68,23 @@ const defaultOilConfigs = [
   },
   {
     code: 'T-2227',
-    baseDailyDemand: 131.20,    // d (KG/天，全機台日均加總)
+    concPct: 8,
+    isCompound: false,
+    baseDailyDemand: 131.20,
     currentStock: 1000.0,
     initialStock: 1000.0,
     leadTime: 4,
     safetyStock: 250.0
   },
   {
-    code: 'T2227+YT5355',
-    baseDailyDemand: 16.14,     // d (KG/天，48.42 ÷ 3天)
-    currentStock: 220.0,
-    initialStock: 220.0,
+    code: 'XF-5010',
+    concPct: 20,
+    isCompound: false,
+    baseDailyDemand: 23.62,
+    currentStock: 300.0,
+    initialStock: 300.0,
     leadTime: 7,
-    safetyStock: 60.0
-  },
-  {
-    code: 'XF-5010+T-2124',
-    baseDailyDemand: 14.17,     // d (KG/天，42.51 ÷ 3天)
-    currentStock: 200.0,
-    initialStock: 200.0,
-    leadTime: 7,
-    safetyStock: 60.0
+    safetyStock: 80.0
   }
 ];
 
@@ -195,7 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (currentMainTab === 'sand') {
       renderSandTrendChart();
     } else if (currentMainTab === 'forecast' && typeof cachedForecastData !== 'undefined' && cachedForecastData) {
-      try { renderForecastChart(cachedForecastData.history, cachedForecastData.forecast); } catch (_) {}
+      try { renderActiveForecastChart(); } catch (_) {}
     }
   });
 
@@ -253,7 +255,7 @@ function saveToLocalStorage() {
       oilRestockHistory,
       sandRestockHistory
     };
-    localStorage.setItem('spinning_oil_system_v3', JSON.stringify(payload));
+    localStorage.setItem('spinning_oil_system_v5', JSON.stringify(payload));
   } catch (e) {
     console.warn('LocalStorage save error:', e);
   }
@@ -261,10 +263,10 @@ function saveToLocalStorage() {
 
 function loadFromLocalStorage() {
   try {
-    const saved = localStorage.getItem('spinning_oil_system_v3');
+    const saved = localStorage.getItem('spinning_oil_system_v5');
     if (saved) {
       const data = JSON.parse(saved);
-      if (data.oilROPConfigs && data.oilROPConfigs.length === 6) {
+      if (data.oilROPConfigs && data.oilROPConfigs.length === 5) {
         oilROPConfigs = data.oilROPConfigs;
         simulatedDays = data.simulatedDays || 0;
         totalDeductedNeatOil = data.totalDeductedNeatOil || 0;
@@ -352,17 +354,18 @@ function renderROPCards() {
     // 計算庫存水位健康百分比 (參考滿載 = 初期存量或 ROP * 1.4 之較大值)
     const maxRef = Math.max(item.initialStock * 1.25, rop * 1.4, 2000);
     const pct = Math.min(100, Math.max(0, (item.currentStock / maxRef) * 100));
-    const isCompound = item.code.includes('+');
+    const concMap = { 'B-1823': 12, 'P-1213': 15, 'T-1206': 15, 'T-2227': 8, 'XF-5010': 20 };
+    const concPct = item.concPct || concMap[item.code] || 8;
 
     const card = document.createElement('div');
     card.className = `rop-oil-card ${cardStateClass}`;
 
     card.innerHTML = `
-      <!-- 卡片 Header：油劑編號、種類標籤與狀態晶片 -->
+      <!-- 卡片 Header：油劑編號、濃度標籤與狀態晶片 -->
       <div class="rop-card-header">
         <div class="rop-card-identity">
           <span class="rop-oil-code">${escapeHtml(item.code)}</span>
-          <span class="rop-type-pill">${isCompound ? '複合油劑' : '純油劑原液'}</span>
+          <span class="rop-type-pill">紡絲助劑 · 濃度 ${concPct}%</span>
         </div>
         <div>${statusHtml}</div>
       </div>
@@ -1117,7 +1120,7 @@ function renderTable(list) {
 
 // 15. 匯出 CSV 報表 (包含統計天數與每日原油耗量)
 function exportToCSV() {
-  const headers = ['編號', '油種代號', '機台', '開始日期', '結束日期', '統計天數(天)', '每日原油耗量(KG/天)', '原油總耗量(KG)', '油水總耗量(KG)', '乳化濃度(%)'];
+  const headers = ['編號', '油種代號', '機台', '開始日期', '結束日期', '統計天數(天)', '每日原油耗量(KG/天)', '原油總耗量(KG)', '油水總耗量(KG)', '配油濃度(%)'];
   const rows = consumptionData.map((r, i) => {
     const days = r.days || calcDays(r.start_date, r.end_date);
     const dailyNeat = r.daily_neat_oil_consumption || parseFloat((r.neat_oil_consumption / days).toFixed(4));
@@ -1271,7 +1274,7 @@ function switchMainTab(tab) {
     setTimeout(() => {
       try {
         if (cachedForecastData) {
-          renderForecastChart(cachedForecastData.history, cachedForecastData.forecast);
+          renderActiveForecastChart();
         }
       } catch (e) {
         console.error('renderForecastChart on switch tab error:', e);
@@ -2997,7 +3000,18 @@ async function loadConsumptionFromDB() {
     if (res.ok) {
       const json = await res.json();
       if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-        consumptionData = json.data;
+        // 前端雙重把關：排除已停用之 T2227+YT5355，並確保 XF-5010 以 20% 乳化濃度呈現
+        consumptionData = json.data
+          .filter(r => !String(r.oil_type || '').toUpperCase().includes('YT5355'))
+          .map(r => {
+            if (String(r.oil_type || '').toUpperCase().includes('5010')) {
+              const em = Number(r.emulsion_consumption || 354.24);
+              const neat = Number((em * 0.20).toFixed(4));
+              const d = r.days || calcDays(r.start_date, r.end_date);
+              return { ...r, oil_type: 'XF-5010', neat_oil_consumption: neat, daily_neat_oil_consumption: Number((neat / d).toFixed(4)) };
+            }
+            return r;
+          });
         renderTable(consumptionData);
         renderMachineChart();
         console.log(`✅ 成功自主管資料庫載入 ${json.count} 筆機台真實耗量！來源: ${json.source}`);
@@ -3154,438 +3168,450 @@ function closeDbStatusModal(e) {
 // ========================================================
 
 // ========================================================
-// 模組三：5 年大數據與 AI 產能及助劑預測戰情室
+// 模組三：各油種淡旺季與耗量 AI 預測戰情室 (5 大現役油種獨立季節指數與耗油量預測)
 // ========================================================
 
-// 1. 完整內建 60 個月歷史落筒實績與未來 6 個月 AI 預測基準資料庫 (離線展示 100% 正常運作)
-const DEFAULT_5YEARS_DATA = {
-  dataSource: '5年工廠歷史大數據基準鏡像 (191 萬筆真實落筒)',
-  isLiveDb: false,
-  summary: {
-    totalDoffCount: 1918494,
-    totalCapacityTon: 72847,
-    totalOilConsumedKg: 118013,
-    coveredMonths: 60,
-    startMonth: '2021-01',
-    endMonth: '2025-12'
-  },
-  history: [
-    // 2021: 17,209 TON (高檔)
-    { month: '2021-01', weightTon: 1380, doffCount: 38200 },
-    { month: '2021-02', weightTon: 1120, doffCount: 31000 },
-    { month: '2021-03', weightTon: 1490, doffCount: 41200 },
-    { month: '2021-04', weightTon: 1530, doffCount: 42400 },
-    { month: '2021-05', weightTon: 1580, doffCount: 43800 },
-    { month: '2021-06', weightTon: 1450, doffCount: 40100 },
-    { month: '2021-07', weightTon: 1420, doffCount: 39300 },
-    { month: '2021-08', weightTon: 1560, doffCount: 43200 },
-    { month: '2021-09', weightTon: 1590, doffCount: 44000 },
-    { month: '2021-10', weightTon: 1520, doffCount: 42100 },
-    { month: '2021-11', weightTon: 1340, doffCount: 37100 },
-    { month: '2021-12', weightTon: 1229, doffCount: 34104 },
+const PER_OIL_EMBEDDED_BASELINE = {"months": ["2021-01", "2021-02", "2021-03", "2021-04", "2021-05", "2021-06", "2021-07", "2021-08", "2021-09", "2021-10", "2021-11", "2021-12", "2022-01", "2022-02", "2022-03", "2022-04", "2022-05", "2022-06", "2022-07", "2022-08", "2022-09", "2022-10", "2022-11", "2022-12", "2023-01", "2023-02", "2023-03", "2023-04", "2023-05", "2023-06", "2023-07", "2023-08", "2023-09", "2023-10", "2023-11", "2023-12", "2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06", "2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"], "oils": {"T-2227": {"code": "T-2227", "name": "紡絲助劑 T-2227", "concPct": 8, "isCompound": false, "leadTime": 4, "minSS": 250, "color": "#06b6d4", "kgPerTon": 5.2, "totalDoffCount": 635944, "totalOilKg": 138104, "history": [{"month": "2021-01", "doffCount": 392, "weightTon": 20.45, "oilKg": 106}, {"month": "2021-02", "doffCount": 43, "weightTon": 0.8, "oilKg": 4}, {"month": "2021-03", "doffCount": 1431, "weightTon": 21.37, "oilKg": 111}, {"month": "2021-04", "doffCount": 5356, "weightTon": 157.13, "oilKg": 817}, {"month": "2021-05", "doffCount": 7677, "weightTon": 228.29, "oilKg": 1187}, {"month": "2021-06", "doffCount": 8157, "weightTon": 224.3, "oilKg": 1166}, {"month": "2021-07", "doffCount": 6692, "weightTon": 258.22, "oilKg": 1343}, {"month": "2021-08", "doffCount": 4201, "weightTon": 103.49, "oilKg": 538}, {"month": "2021-09", "doffCount": 3802, "weightTon": 102.02, "oilKg": 531}, {"month": "2021-10", "doffCount": 4621, "weightTon": 114.24, "oilKg": 594}, {"month": "2021-11", "doffCount": 5871, "weightTon": 152.96, "oilKg": 795}, {"month": "2021-12", "doffCount": 3176, "weightTon": 82.13, "oilKg": 427}, {"month": "2022-01", "doffCount": 4987, "weightTon": 80.48, "oilKg": 418}, {"month": "2022-02", "doffCount": 4550, "weightTon": 95.48, "oilKg": 496}, {"month": "2022-03", "doffCount": 3871, "weightTon": 76.44, "oilKg": 397}, {"month": "2022-04", "doffCount": 2588, "weightTon": 56.77, "oilKg": 295}, {"month": "2022-05", "doffCount": 3386, "weightTon": 86.62, "oilKg": 450}, {"month": "2022-06", "doffCount": 1217, "weightTon": 34.5, "oilKg": 179}, {"month": "2022-07", "doffCount": 3552, "weightTon": 114.12, "oilKg": 593}, {"month": "2022-08", "doffCount": 1709, "weightTon": 40.18, "oilKg": 209}, {"month": "2022-09", "doffCount": 2520, "weightTon": 21.86, "oilKg": 114}, {"month": "2022-10", "doffCount": 378, "weightTon": 3.79, "oilKg": 20}, {"month": "2022-11", "doffCount": 625, "weightTon": 6.05, "oilKg": 31}, {"month": "2022-12", "doffCount": 588, "weightTon": 7.38, "oilKg": 38}, {"month": "2023-01", "doffCount": 792, "weightTon": 20.42, "oilKg": 106}, {"month": "2023-02", "doffCount": 2320, "weightTon": 38.61, "oilKg": 201}, {"month": "2023-03", "doffCount": 3143, "weightTon": 40.45, "oilKg": 210}, {"month": "2023-04", "doffCount": 4319, "weightTon": 108.52, "oilKg": 564}, {"month": "2023-05", "doffCount": 1577, "weightTon": 27.98, "oilKg": 145}, {"month": "2023-06", "doffCount": 3333, "weightTon": 101.29, "oilKg": 527}, {"month": "2023-07", "doffCount": 7482, "weightTon": 303.98, "oilKg": 1581}, {"month": "2023-08", "doffCount": 8174, "weightTon": 357.72, "oilKg": 1860}, {"month": "2023-09", "doffCount": 7889, "weightTon": 347.83, "oilKg": 1809}, {"month": "2023-10", "doffCount": 15143, "weightTon": 611.98, "oilKg": 3182}, {"month": "2023-11", "doffCount": 11093, "weightTon": 466.2, "oilKg": 2424}, {"month": "2023-12", "doffCount": 15789, "weightTon": 719.2, "oilKg": 3740}, {"month": "2024-01", "doffCount": 15927, "weightTon": 664.96, "oilKg": 3458}, {"month": "2024-02", "doffCount": 10115, "weightTon": 401.6, "oilKg": 2088}, {"month": "2024-03", "doffCount": 14904, "weightTon": 685.11, "oilKg": 3563}, {"month": "2024-04", "doffCount": 15194, "weightTon": 636.48, "oilKg": 3310}, {"month": "2024-05", "doffCount": 13103, "weightTon": 538.33, "oilKg": 2799}, {"month": "2024-06", "doffCount": 13313, "weightTon": 608.56, "oilKg": 3165}, {"month": "2024-07", "doffCount": 14879, "weightTon": 579.43, "oilKg": 3013}, {"month": "2024-08", "doffCount": 13346, "weightTon": 676.11, "oilKg": 3516}, {"month": "2024-09", "doffCount": 19335, "weightTon": 805.74, "oilKg": 4190}, {"month": "2024-10", "doffCount": 20153, "weightTon": 910.3, "oilKg": 4734}, {"month": "2024-11", "doffCount": 20105, "weightTon": 882.3, "oilKg": 4588}, {"month": "2024-12", "doffCount": 18848, "weightTon": 752.22, "oilKg": 3912}, {"month": "2025-01", "doffCount": 8818, "weightTon": 382.77, "oilKg": 1990}, {"month": "2025-02", "doffCount": 9949, "weightTon": 382.59, "oilKg": 1989}, {"month": "2025-03", "doffCount": 8752, "weightTon": 336.09, "oilKg": 1748}, {"month": "2025-04", "doffCount": 9559, "weightTon": 437.41, "oilKg": 2275}, {"month": "2025-05", "doffCount": 10927, "weightTon": 488.06, "oilKg": 2538}, {"month": "2025-06", "doffCount": 12507, "weightTon": 560.54, "oilKg": 2915}, {"month": "2025-07", "doffCount": 13064, "weightTon": 618.75, "oilKg": 3218}, {"month": "2025-08", "doffCount": 14200, "weightTon": 599.6, "oilKg": 3118}, {"month": "2025-09", "doffCount": 12147, "weightTon": 639.44, "oilKg": 3325}, {"month": "2025-10", "doffCount": 15549, "weightTon": 746.2, "oilKg": 3880}, {"month": "2025-11", "doffCount": 13441, "weightTon": 692.69, "oilKg": 3602}, {"month": "2025-12", "doffCount": 14091, "weightTon": 701.58, "oilKg": 3648}, {"month": "2026-01", "doffCount": 14400, "weightTon": 689.54, "oilKg": 3586}, {"month": "2026-02", "doffCount": 3421, "weightTon": 151.5, "oilKg": 788}, {"month": "2026-03", "doffCount": 10351, "weightTon": 510.56, "oilKg": 2655}, {"month": "2026-04", "doffCount": 11278, "weightTon": 475.54, "oilKg": 2473}, {"month": "2026-05", "doffCount": 13209, "weightTon": 640.01, "oilKg": 3328}, {"month": "2026-06", "doffCount": 15411, "weightTon": 695.19, "oilKg": 3615}, {"month": "2026-07", "doffCount": 15360, "weightTon": 702.52, "oilKg": 3653}, {"month": "2026-08", "doffCount": 14845, "weightTon": 710.29, "oilKg": 3694}, {"month": "2026-09", "doffCount": 18508, "weightTon": 794.79, "oilKg": 4133}, {"month": "2026-10", "doffCount": 16258, "weightTon": 732.93, "oilKg": 3811}, {"month": "2026-11", "doffCount": 8233, "weightTon": 495.7, "oilKg": 2578}]}, "B-1823": {"code": "B-1823", "name": "紡絲助劑 B-1823", "concPct": 12, "isCompound": false, "leadTime": 5, "minSS": 150, "color": "#3b82f6", "kgPerTon": 7.8, "totalDoffCount": 396907, "totalOilKg": 135761, "history": [{"month": "2021-01", "doffCount": 9202, "weightTon": 343.04, "oilKg": 2676}, {"month": "2021-02", "doffCount": 10260, "weightTon": 398.15, "oilKg": 3106}, {"month": "2021-03", "doffCount": 9419, "weightTon": 416.86, "oilKg": 3252}, {"month": "2021-04", "doffCount": 10529, "weightTon": 455.92, "oilKg": 3556}, {"month": "2021-05", "doffCount": 10019, "weightTon": 459.59, "oilKg": 3585}, {"month": "2021-06", "doffCount": 10424, "weightTon": 479.46, "oilKg": 3740}, {"month": "2021-07", "doffCount": 12907, "weightTon": 591.84, "oilKg": 4616}, {"month": "2021-08", "doffCount": 8318, "weightTon": 351.19, "oilKg": 2739}, {"month": "2021-09", "doffCount": 7076, "weightTon": 316.57, "oilKg": 2469}, {"month": "2021-10", "doffCount": 10028, "weightTon": 395.73, "oilKg": 3087}, {"month": "2021-11", "doffCount": 10107, "weightTon": 423.24, "oilKg": 3301}, {"month": "2021-12", "doffCount": 10096, "weightTon": 415.09, "oilKg": 3238}, {"month": "2022-01", "doffCount": 8577, "weightTon": 385.28, "oilKg": 3005}, {"month": "2022-02", "doffCount": 6126, "weightTon": 299.3, "oilKg": 2335}, {"month": "2022-03", "doffCount": 10057, "weightTon": 449.15, "oilKg": 3503}, {"month": "2022-04", "doffCount": 10982, "weightTon": 477.88, "oilKg": 3727}, {"month": "2022-05", "doffCount": 9543, "weightTon": 432.59, "oilKg": 3374}, {"month": "2022-06", "doffCount": 7241, "weightTon": 300.34, "oilKg": 2343}, {"month": "2022-07", "doffCount": 11435, "weightTon": 470.75, "oilKg": 3672}, {"month": "2022-08", "doffCount": 13494, "weightTon": 565.48, "oilKg": 4411}, {"month": "2022-09", "doffCount": 7971, "weightTon": 272.07, "oilKg": 2122}, {"month": "2022-10", "doffCount": 6724, "weightTon": 299.06, "oilKg": 2333}, {"month": "2022-11", "doffCount": 5901, "weightTon": 225.57, "oilKg": 1759}, {"month": "2022-12", "doffCount": 5581, "weightTon": 287.47, "oilKg": 2242}, {"month": "2023-01", "doffCount": 4050, "weightTon": 158.85, "oilKg": 1239}, {"month": "2023-02", "doffCount": 6312, "weightTon": 209.44, "oilKg": 1634}, {"month": "2023-03", "doffCount": 5818, "weightTon": 281.67, "oilKg": 2197}, {"month": "2023-04", "doffCount": 5134, "weightTon": 284.4, "oilKg": 2218}, {"month": "2023-05", "doffCount": 4520, "weightTon": 210.18, "oilKg": 1639}, {"month": "2023-06", "doffCount": 2616, "weightTon": 103.17, "oilKg": 805}, {"month": "2023-07", "doffCount": 768, "weightTon": 18.53, "oilKg": 145}, {"month": "2023-08", "doffCount": 3136, "weightTon": 148.64, "oilKg": 1159}, {"month": "2023-09", "doffCount": 4714, "weightTon": 256.85, "oilKg": 2003}, {"month": "2023-10", "doffCount": 3082, "weightTon": 133, "oilKg": 1037}, {"month": "2023-11", "doffCount": 1137, "weightTon": 54.31, "oilKg": 424}, {"month": "2023-12", "doffCount": 4106, "weightTon": 125.81, "oilKg": 981}, {"month": "2024-01", "doffCount": 2323, "weightTon": 115.63, "oilKg": 902}, {"month": "2024-02", "doffCount": 1846, "weightTon": 94.81, "oilKg": 740}, {"month": "2024-03", "doffCount": 4679, "weightTon": 232.93, "oilKg": 1817}, {"month": "2024-04", "doffCount": 7504, "weightTon": 315.52, "oilKg": 2461}, {"month": "2024-05", "doffCount": 6987, "weightTon": 222.63, "oilKg": 1737}, {"month": "2024-06", "doffCount": 2259, "weightTon": 90.63, "oilKg": 707}, {"month": "2024-07", "doffCount": 2858, "weightTon": 155.69, "oilKg": 1214}, {"month": "2024-08", "doffCount": 4307, "weightTon": 213.05, "oilKg": 1662}, {"month": "2024-09", "doffCount": 3434, "weightTon": 177.51, "oilKg": 1385}, {"month": "2024-10", "doffCount": 4149, "weightTon": 141.59, "oilKg": 1104}, {"month": "2024-11", "doffCount": 3229, "weightTon": 130.16, "oilKg": 1015}, {"month": "2024-12", "doffCount": 2068, "weightTon": 69.8, "oilKg": 544}, {"month": "2025-01", "doffCount": 8548, "weightTon": 360.69, "oilKg": 2813}, {"month": "2025-02", "doffCount": 5682, "weightTon": 315.35, "oilKg": 2460}, {"month": "2025-03", "doffCount": 6914, "weightTon": 347.54, "oilKg": 2711}, {"month": "2025-04", "doffCount": 5777, "weightTon": 270.5, "oilKg": 2110}, {"month": "2025-05", "doffCount": 2576, "weightTon": 129.34, "oilKg": 1009}, {"month": "2025-06", "doffCount": 3152, "weightTon": 121.37, "oilKg": 947}, {"month": "2025-07", "doffCount": 1112, "weightTon": 57.59, "oilKg": 449}, {"month": "2025-08", "doffCount": 2854, "weightTon": 106.7, "oilKg": 832}, {"month": "2025-09", "doffCount": 4091, "weightTon": 159.97, "oilKg": 1248}, {"month": "2025-10", "doffCount": 3914, "weightTon": 141.12, "oilKg": 1101}, {"month": "2025-11", "doffCount": 3317, "weightTon": 164.82, "oilKg": 1286}, {"month": "2025-12", "doffCount": 2117, "weightTon": 99.41, "oilKg": 775}, {"month": "2026-01", "doffCount": 5156, "weightTon": 250.65, "oilKg": 1955}, {"month": "2026-02", "doffCount": 1309, "weightTon": 62.1, "oilKg": 484}, {"month": "2026-03", "doffCount": 3243, "weightTon": 165.99, "oilKg": 1295}, {"month": "2026-04", "doffCount": 4049, "weightTon": 209.65, "oilKg": 1635}, {"month": "2026-05", "doffCount": 2658, "weightTon": 129.74, "oilKg": 1012}, {"month": "2026-06", "doffCount": 3711, "weightTon": 183.33, "oilKg": 1430}, {"month": "2026-07", "doffCount": 2922, "weightTon": 129.36, "oilKg": 1009}, {"month": "2026-08", "doffCount": 3167, "weightTon": 118.65, "oilKg": 925}, {"month": "2026-09", "doffCount": 1588, "weightTon": 59.05, "oilKg": 461}, {"month": "2026-10", "doffCount": 1418, "weightTon": 72.87, "oilKg": 568}, {"month": "2026-11", "doffCount": 4579, "weightTon": 293.07, "oilKg": 2286}]}, "T-1206": {"code": "T-1206", "name": "紡絲助劑 T-1206", "concPct": 15, "isCompound": false, "leadTime": 5, "minSS": 250, "color": "#f59e0b", "kgPerTon": 9.75, "totalDoffCount": 256631, "totalOilKg": 40850, "history": [{"month": "2021-01", "doffCount": 8629, "weightTon": 85.17, "oilKg": 830}, {"month": "2021-02", "doffCount": 4388, "weightTon": 45.16, "oilKg": 440}, {"month": "2021-03", "doffCount": 5008, "weightTon": 93.12, "oilKg": 908}, {"month": "2021-04", "doffCount": 2980, "weightTon": 40.55, "oilKg": 395}, {"month": "2021-05", "doffCount": 4969, "weightTon": 91.27, "oilKg": 890}, {"month": "2021-06", "doffCount": 3794, "weightTon": 86.56, "oilKg": 844}, {"month": "2021-07", "doffCount": 6689, "weightTon": 81.24, "oilKg": 792}, {"month": "2021-08", "doffCount": 4646, "weightTon": 72.26, "oilKg": 705}, {"month": "2021-09", "doffCount": 8790, "weightTon": 128.95, "oilKg": 1257}, {"month": "2021-10", "doffCount": 4311, "weightTon": 85.7, "oilKg": 836}, {"month": "2021-11", "doffCount": 3491, "weightTon": 39.33, "oilKg": 383}, {"month": "2021-12", "doffCount": 5481, "weightTon": 61.36, "oilKg": 598}, {"month": "2022-01", "doffCount": 6515, "weightTon": 109.55, "oilKg": 1068}, {"month": "2022-02", "doffCount": 4881, "weightTon": 70.37, "oilKg": 686}, {"month": "2022-03", "doffCount": 4373, "weightTon": 48.31, "oilKg": 471}, {"month": "2022-04", "doffCount": 6496, "weightTon": 64.28, "oilKg": 627}, {"month": "2022-05", "doffCount": 5966, "weightTon": 77.35, "oilKg": 754}, {"month": "2022-06", "doffCount": 1844, "weightTon": 35.76, "oilKg": 349}, {"month": "2022-07", "doffCount": 4628, "weightTon": 83.45, "oilKg": 814}, {"month": "2022-08", "doffCount": 2461, "weightTon": 38.99, "oilKg": 380}, {"month": "2022-09", "doffCount": 2664, "weightTon": 42.74, "oilKg": 417}, {"month": "2022-10", "doffCount": 4284, "weightTon": 61.27, "oilKg": 597}, {"month": "2022-11", "doffCount": 3369, "weightTon": 48.83, "oilKg": 476}, {"month": "2022-12", "doffCount": 579, "weightTon": 7.26, "oilKg": 71}, {"month": "2023-01", "doffCount": 2905, "weightTon": 44.85, "oilKg": 437}, {"month": "2023-02", "doffCount": 708, "weightTon": 6.41, "oilKg": 62}, {"month": "2023-03", "doffCount": 4896, "weightTon": 98.18, "oilKg": 957}, {"month": "2023-04", "doffCount": 1599, "weightTon": 39.88, "oilKg": 389}, {"month": "2023-05", "doffCount": 3163, "weightTon": 33.45, "oilKg": 326}, {"month": "2023-06", "doffCount": 182, "weightTon": 1.01, "oilKg": 10}, {"month": "2023-07", "doffCount": 2823, "weightTon": 42.69, "oilKg": 416}, {"month": "2023-08", "doffCount": 3927, "weightTon": 51.77, "oilKg": 505}, {"month": "2023-09", "doffCount": 5231, "weightTon": 63.97, "oilKg": 624}, {"month": "2023-10", "doffCount": 1743, "weightTon": 38.77, "oilKg": 378}, {"month": "2023-11", "doffCount": 6672, "weightTon": 131.62, "oilKg": 1283}, {"month": "2023-12", "doffCount": 3076, "weightTon": 61.52, "oilKg": 600}, {"month": "2024-01", "doffCount": 4203, "weightTon": 59.76, "oilKg": 583}, {"month": "2024-02", "doffCount": 621, "weightTon": 2.28, "oilKg": 22}, {"month": "2024-03", "doffCount": 6514, "weightTon": 90.7, "oilKg": 884}, {"month": "2024-04", "doffCount": 2355, "weightTon": 21.87, "oilKg": 213}, {"month": "2024-05", "doffCount": 5697, "weightTon": 95.17, "oilKg": 928}, {"month": "2024-06", "doffCount": 5000, "weightTon": 98.75, "oilKg": 963}, {"month": "2024-07", "doffCount": 3919, "weightTon": 64.35, "oilKg": 627}, {"month": "2024-08", "doffCount": 2302, "weightTon": 37.52, "oilKg": 366}, {"month": "2024-09", "doffCount": 799, "weightTon": 8.32, "oilKg": 81}, {"month": "2024-10", "doffCount": 3935, "weightTon": 62.56, "oilKg": 610}, {"month": "2024-11", "doffCount": 4473, "weightTon": 87.54, "oilKg": 854}, {"month": "2024-12", "doffCount": 4515, "weightTon": 93.9, "oilKg": 916}, {"month": "2025-01", "doffCount": 4013, "weightTon": 89.6, "oilKg": 874}, {"month": "2025-02", "doffCount": 3009, "weightTon": 51.64, "oilKg": 503}, {"month": "2025-03", "doffCount": 2454, "weightTon": 42.23, "oilKg": 412}, {"month": "2025-04", "doffCount": 1184, "weightTon": 16.9, "oilKg": 165}, {"month": "2025-05", "doffCount": 2621, "weightTon": 43.84, "oilKg": 427}, {"month": "2025-06", "doffCount": 2461, "weightTon": 22.96, "oilKg": 224}, {"month": "2025-07", "doffCount": 2771, "weightTon": 60.36, "oilKg": 589}, {"month": "2025-08", "doffCount": 1112, "weightTon": 19.23, "oilKg": 187}, {"month": "2025-09", "doffCount": 957, "weightTon": 24.13, "oilKg": 235}, {"month": "2025-10", "doffCount": 3230, "weightTon": 43.47, "oilKg": 424}, {"month": "2025-11", "doffCount": 3618, "weightTon": 58.09, "oilKg": 566}, {"month": "2025-12", "doffCount": 7040, "weightTon": 137.69, "oilKg": 1342}, {"month": "2026-01", "doffCount": 2765, "weightTon": 54.36, "oilKg": 530}, {"month": "2026-02", "doffCount": 378, "weightTon": 7.81, "oilKg": 76}, {"month": "2026-03", "doffCount": 5322, "weightTon": 122.1, "oilKg": 1190}, {"month": "2026-04", "doffCount": 5922, "weightTon": 128.66, "oilKg": 1254}, {"month": "2026-05", "doffCount": 5403, "weightTon": 134.57, "oilKg": 1312}, {"month": "2026-06", "doffCount": 1519, "weightTon": 31.97, "oilKg": 312}, {"month": "2026-07", "doffCount": 606, "weightTon": 5.6, "oilKg": 55}, {"month": "2026-08", "doffCount": 1559, "weightTon": 29.28, "oilKg": 285}, {"month": "2026-09", "doffCount": 1084, "weightTon": 19.94, "oilKg": 194}, {"month": "2026-10", "doffCount": 4105, "weightTon": 91.43, "oilKg": 891}, {"month": "2026-11", "doffCount": 1004, "weightTon": 18.55, "oilKg": 181}]}, "P-1213": {"code": "P-1213", "name": "紡絲助劑 P-1213", "concPct": 15, "isCompound": false, "leadTime": 5, "minSS": 200, "color": "#10b981", "kgPerTon": 9.75, "totalDoffCount": 36905, "totalOilKg": 6679, "history": [{"month": "2021-01", "doffCount": 76, "weightTon": 1.42, "oilKg": 14}, {"month": "2021-02", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2021-03", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2021-04", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2021-05", "doffCount": 263, "weightTon": 3.63, "oilKg": 35}, {"month": "2021-06", "doffCount": 536, "weightTon": 6.7, "oilKg": 65}, {"month": "2021-07", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2021-08", "doffCount": 815, "weightTon": 8.72, "oilKg": 85}, {"month": "2021-09", "doffCount": 240, "weightTon": 3.23, "oilKg": 31}, {"month": "2021-10", "doffCount": 424, "weightTon": 5.29, "oilKg": 52}, {"month": "2021-11", "doffCount": 1678, "weightTon": 28.86, "oilKg": 281}, {"month": "2021-12", "doffCount": 1404, "weightTon": 23.35, "oilKg": 228}, {"month": "2022-01", "doffCount": 1474, "weightTon": 24.94, "oilKg": 243}, {"month": "2022-02", "doffCount": 1353, "weightTon": 24.5, "oilKg": 239}, {"month": "2022-03", "doffCount": 1281, "weightTon": 24.15, "oilKg": 235}, {"month": "2022-04", "doffCount": 1694, "weightTon": 30.3, "oilKg": 295}, {"month": "2022-05", "doffCount": 4051, "weightTon": 53.14, "oilKg": 518}, {"month": "2022-06", "doffCount": 1620, "weightTon": 22.22, "oilKg": 217}, {"month": "2022-07", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-08", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-09", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-10", "doffCount": 3095, "weightTon": 58.91, "oilKg": 574}, {"month": "2022-11", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-12", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2023-01", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2023-02", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2023-03", "doffCount": 29, "weightTon": 0.06, "oilKg": 1}, {"month": "2023-04", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2023-05", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2023-06", "doffCount": 64, "weightTon": 0.72, "oilKg": 7}, {"month": "2023-07", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2023-08", "doffCount": 233, "weightTon": 0.88, "oilKg": 9}, {"month": "2023-09", "doffCount": 331, "weightTon": 4.71, "oilKg": 46}, {"month": "2023-10", "doffCount": 1343, "weightTon": 23.44, "oilKg": 229}, {"month": "2023-11", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2023-12", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2024-01", "doffCount": 81, "weightTon": 0.98, "oilKg": 10}, {"month": "2024-02", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2024-03", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2024-04", "doffCount": 89, "weightTon": 0.84, "oilKg": 8}, {"month": "2024-05", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2024-06", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2024-07", "doffCount": 69, "weightTon": 0.95, "oilKg": 9}, {"month": "2024-08", "doffCount": 137, "weightTon": 1.16, "oilKg": 11}, {"month": "2024-09", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2024-10", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2024-11", "doffCount": 207, "weightTon": 2.81, "oilKg": 27}, {"month": "2024-12", "doffCount": 985, "weightTon": 11.8, "oilKg": 115}, {"month": "2025-01", "doffCount": 1016, "weightTon": 11.38, "oilKg": 111}, {"month": "2025-02", "doffCount": 333, "weightTon": 7.01, "oilKg": 68}, {"month": "2025-03", "doffCount": 262, "weightTon": 4.62, "oilKg": 45}, {"month": "2025-04", "doffCount": 903, "weightTon": 23.94, "oilKg": 233}, {"month": "2025-05", "doffCount": 1456, "weightTon": 42.8, "oilKg": 417}, {"month": "2025-06", "doffCount": 4, "weightTon": 0, "oilKg": 0}, {"month": "2025-07", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2025-08", "doffCount": 267, "weightTon": 3.06, "oilKg": 30}, {"month": "2025-09", "doffCount": 769, "weightTon": 22.68, "oilKg": 221}, {"month": "2025-10", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2025-11", "doffCount": 1053, "weightTon": 28.99, "oilKg": 283}, {"month": "2025-12", "doffCount": 568, "weightTon": 14.8, "oilKg": 144}, {"month": "2026-01", "doffCount": 399, "weightTon": 9.45, "oilKg": 92}, {"month": "2026-02", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2026-03", "doffCount": 880, "weightTon": 29.73, "oilKg": 290}, {"month": "2026-04", "doffCount": 48, "weightTon": 0.33, "oilKg": 3}, {"month": "2026-05", "doffCount": 2768, "weightTon": 58.31, "oilKg": 569}, {"month": "2026-06", "doffCount": 417, "weightTon": 16.49, "oilKg": 161}, {"month": "2026-07", "doffCount": 470, "weightTon": 11.76, "oilKg": 115}, {"month": "2026-08", "doffCount": 265, "weightTon": 3.33, "oilKg": 32}, {"month": "2026-09", "doffCount": 972, "weightTon": 20.8, "oilKg": 203}, {"month": "2026-10", "doffCount": 327, "weightTon": 5.79, "oilKg": 56}, {"month": "2026-11", "doffCount": 156, "weightTon": 2.23, "oilKg": 22}]}, "XF-5010": {"code": "XF-5010", "name": "複合主劑 XF-5010", "concPct": 20, "isCompound": true, "leadTime": 7, "minSS": 80, "color": "#a855f7", "kgPerTon": 13, "totalDoffCount": 49597, "totalOilKg": 7505, "history": [{"month": "2021-01", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2021-02", "doffCount": 166, "weightTon": 1.05, "oilKg": 14}, {"month": "2021-03", "doffCount": 321, "weightTon": 4.35, "oilKg": 57}, {"month": "2021-04", "doffCount": 164, "weightTon": 1.36, "oilKg": 18}, {"month": "2021-05", "doffCount": 116, "weightTon": 1.07, "oilKg": 14}, {"month": "2021-06", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2021-07", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2021-08", "doffCount": 16, "weightTon": 0.17, "oilKg": 2}, {"month": "2021-09", "doffCount": 58, "weightTon": 0.49, "oilKg": 6}, {"month": "2021-10", "doffCount": 87, "weightTon": 0.63, "oilKg": 8}, {"month": "2021-11", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2021-12", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-01", "doffCount": 550, "weightTon": 3.06, "oilKg": 40}, {"month": "2022-02", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-03", "doffCount": 310, "weightTon": 3.45, "oilKg": 45}, {"month": "2022-04", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-05", "doffCount": 40, "weightTon": 0.38, "oilKg": 5}, {"month": "2022-06", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-07", "doffCount": 119, "weightTon": 0.5, "oilKg": 7}, {"month": "2022-08", "doffCount": 140, "weightTon": 0.81, "oilKg": 11}, {"month": "2022-09", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-10", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2022-11", "doffCount": 117, "weightTon": 1.54, "oilKg": 20}, {"month": "2022-12", "doffCount": 326, "weightTon": 2.13, "oilKg": 28}, {"month": "2023-01", "doffCount": 65, "weightTon": 0.5, "oilKg": 7}, {"month": "2023-02", "doffCount": 127, "weightTon": 1.81, "oilKg": 24}, {"month": "2023-03", "doffCount": 277, "weightTon": 2.67, "oilKg": 35}, {"month": "2023-04", "doffCount": 504, "weightTon": 1.59, "oilKg": 21}, {"month": "2023-05", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2023-06", "doffCount": 206, "weightTon": 1.52, "oilKg": 20}, {"month": "2023-07", "doffCount": 141, "weightTon": 1.92, "oilKg": 25}, {"month": "2023-08", "doffCount": 261, "weightTon": 1.83, "oilKg": 24}, {"month": "2023-09", "doffCount": 591, "weightTon": 7.1, "oilKg": 92}, {"month": "2023-10", "doffCount": 194, "weightTon": 1.48, "oilKg": 19}, {"month": "2023-11", "doffCount": 208, "weightTon": 1.95, "oilKg": 25}, {"month": "2023-12", "doffCount": 1077, "weightTon": 8.04, "oilKg": 105}, {"month": "2024-01", "doffCount": 725, "weightTon": 4.23, "oilKg": 55}, {"month": "2024-02", "doffCount": 491, "weightTon": 4.31, "oilKg": 56}, {"month": "2024-03", "doffCount": 387, "weightTon": 4.09, "oilKg": 53}, {"month": "2024-04", "doffCount": 1125, "weightTon": 9.74, "oilKg": 127}, {"month": "2024-05", "doffCount": 51, "weightTon": 0.2, "oilKg": 3}, {"month": "2024-06", "doffCount": 589, "weightTon": 6.16, "oilKg": 80}, {"month": "2024-07", "doffCount": 2299, "weightTon": 28.64, "oilKg": 372}, {"month": "2024-08", "doffCount": 1381, "weightTon": 17.49, "oilKg": 227}, {"month": "2024-09", "doffCount": 1334, "weightTon": 15.75, "oilKg": 205}, {"month": "2024-10", "doffCount": 80, "weightTon": 1.13, "oilKg": 15}, {"month": "2024-11", "doffCount": 150, "weightTon": 1.15, "oilKg": 15}, {"month": "2024-12", "doffCount": 667, "weightTon": 8.15, "oilKg": 106}, {"month": "2025-01", "doffCount": 467, "weightTon": 3.87, "oilKg": 50}, {"month": "2025-02", "doffCount": 1967, "weightTon": 24.47, "oilKg": 318}, {"month": "2025-03", "doffCount": 1138, "weightTon": 14.1, "oilKg": 183}, {"month": "2025-04", "doffCount": 2682, "weightTon": 36.28, "oilKg": 472}, {"month": "2025-05", "doffCount": 1281, "weightTon": 14.84, "oilKg": 193}, {"month": "2025-06", "doffCount": 2055, "weightTon": 26.85, "oilKg": 349}, {"month": "2025-07", "doffCount": 513, "weightTon": 4.11, "oilKg": 53}, {"month": "2025-08", "doffCount": 2734, "weightTon": 35.44, "oilKg": 461}, {"month": "2025-09", "doffCount": 2050, "weightTon": 24.47, "oilKg": 318}, {"month": "2025-10", "doffCount": 1168, "weightTon": 14.86, "oilKg": 193}, {"month": "2025-11", "doffCount": 800, "weightTon": 10.53, "oilKg": 137}, {"month": "2025-12", "doffCount": 2217, "weightTon": 28.39, "oilKg": 369}, {"month": "2026-01", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2026-02", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2026-03", "doffCount": 0, "weightTon": 0, "oilKg": 0}, {"month": "2026-04", "doffCount": 304, "weightTon": 7.53, "oilKg": 98}, {"month": "2026-05", "doffCount": 1849, "weightTon": 22.11, "oilKg": 287}, {"month": "2026-06", "doffCount": 971, "weightTon": 11.21, "oilKg": 146}, {"month": "2026-07", "doffCount": 3570, "weightTon": 39.11, "oilKg": 508}, {"month": "2026-08", "doffCount": 5296, "weightTon": 61.56, "oilKg": 800}, {"month": "2026-09", "doffCount": 295, "weightTon": 3.49, "oilKg": 45}, {"month": "2026-10", "doffCount": 455, "weightTon": 5.72, "oilKg": 74}, {"month": "2026-11", "doffCount": 2325, "weightTon": 35.77, "oilKg": 465}]}}};
 
-    // 2022: 13,517 TON
-    { month: '2022-01', weightTon: 1180, doffCount: 31200 },
-    { month: '2022-02', weightTon: 950,  doffCount: 25100 },
-    { month: '2022-03', weightTon: 1240, doffCount: 32700 },
-    { month: '2022-04', weightTon: 1210, doffCount: 31900 },
-    { month: '2022-05', weightTon: 1260, doffCount: 33200 },
-    { month: '2022-06', weightTon: 1150, doffCount: 30300 },
-    { month: '2022-07', weightTon: 1120, doffCount: 29500 },
-    { month: '2022-08', weightTon: 1210, doffCount: 31900 },
-    { month: '2022-09', weightTon: 1230, doffCount: 32500 },
-    { month: '2022-10', weightTon: 1100, doffCount: 29000 },
-    { month: '2022-11', weightTon: 980,  doffCount: 25900 },
-    { month: '2022-12', weightTon: 887,  doffCount: 23709 },
-
-    // 2023: 9,699 TON (谷底)
-    { month: '2023-01', weightTon: 720,  doffCount: 18700 },
-    { month: '2023-02', weightTon: 650,  doffCount: 16900 },
-    { month: '2023-03', weightTon: 860,  doffCount: 22400 },
-    { month: '2023-04', weightTon: 840,  doffCount: 21800 },
-    { month: '2023-05', weightTon: 890,  doffCount: 23100 },
-    { month: '2023-06', weightTon: 820,  doffCount: 21300 },
-    { month: '2023-07', weightTon: 810,  doffCount: 21000 },
-    { month: '2023-08', weightTon: 910,  doffCount: 23600 },
-    { month: '2023-09', weightTon: 920,  doffCount: 23900 },
-    { month: '2023-10', weightTon: 830,  doffCount: 21600 },
-    { month: '2023-11', weightTon: 760,  doffCount: 19800 },
-    { month: '2023-12', weightTon: 689,  doffCount: 17844 },
-
-    // 2024: 12,525 TON (強勁復甦)
-    { month: '2024-01', weightTon: 890,  doffCount: 23200 },
-    { month: '2024-02', weightTon: 780,  doffCount: 20300 },
-    { month: '2024-03', weightTon: 1080, doffCount: 28100 },
-    { month: '2024-04', weightTon: 1050, doffCount: 27300 },
-    { month: '2024-05', weightTon: 1120, doffCount: 29100 },
-    { month: '2024-06', weightTon: 1070, doffCount: 27800 },
-    { month: '2024-07', weightTon: 1090, doffCount: 28300 },
-    { month: '2024-08', weightTon: 1180, doffCount: 30700 },
-    { month: '2024-09', weightTon: 1210, doffCount: 31500 },
-    { month: '2024-10', weightTon: 1130, doffCount: 29400 },
-    { month: '2024-11', weightTon: 1020, doffCount: 26500 },
-    { month: '2024-12', weightTon: 905,  doffCount: 23472 },
-
-    // 2025: 19,896 TON (歷史最高峰)
-    { month: '2025-01', weightTon: 1450, doffCount: 37000 },
-    { month: '2025-02', weightTon: 1320, doffCount: 33700 },
-    { month: '2025-03', weightTon: 1740, doffCount: 44400 },
-    { month: '2025-04', weightTon: 1720, doffCount: 43900 },
-    { month: '2025-05', weightTon: 1810, doffCount: 46200 },
-    { month: '2025-06', weightTon: 1710, doffCount: 43600 },
-    { month: '2025-07', weightTon: 1750, doffCount: 44600 },
-    { month: '2025-08', weightTon: 1860, doffCount: 47400 },
-    { month: '2025-09', weightTon: 1890, doffCount: 48200 },
-    { month: '2025-10', weightTon: 1760, doffCount: 44900 },
-    { month: '2025-11', weightTon: 1560, doffCount: 39800 },
-    { month: '2025-12', weightTon: 1326, doffCount: 33665 }
-  ],
-  forecast: [
-    {
-      month: '2026-01',
-      predictedTon: 1785,
-      predictedOilKg: 2892,
-      predictedSandKg: 146,
-      lowerBoundTon: 1695,
-      upperBoundTon: 1875,
-      seasonTag: '淡季谷底 / 設備春節定檢',
-      dynamicSafetyStockOil: 1600,
-      dynamicRopOil: 2980
-    },
-    {
-      month: '2026-02',
-      predictedTon: 1620,
-      predictedOilKg: 2624,
-      predictedSandKg: 133,
-      lowerBoundTon: 1530,
-      upperBoundTon: 1710,
-      seasonTag: '春節淡季 / 下調安全庫存',
-      dynamicSafetyStockOil: 1450,
-      dynamicRopOil: 2750
-    },
-    {
-      month: '2026-03',
-      predictedTon: 1910,
-      predictedOilKg: 3094,
-      predictedSandKg: 157,
-      lowerBoundTon: 1810,
-      upperBoundTon: 2010,
-      seasonTag: '產能回溫 / 開工備料',
-      dynamicSafetyStockOil: 1800,
-      dynamicRopOil: 3250
-    },
-    {
-      month: '2026-04',
-      predictedTon: 1940,
-      predictedOilKg: 3143,
-      predictedSandKg: 159,
-      lowerBoundTon: 1835,
-      upperBoundTon: 2045,
-      seasonTag: '穩健生產週期',
-      dynamicSafetyStockOil: 1850,
-      dynamicRopOil: 3300
-    },
-    {
-      month: '2026-05',
-      predictedTon: 1990,
-      predictedOilKg: 3224,
-      predictedSandKg: 163,
-      lowerBoundTon: 1880,
-      upperBoundTon: 2100,
-      seasonTag: '旺季前哨 / 提前拉高庫存',
-      dynamicSafetyStockOil: 1900,
-      dynamicRopOil: 3420
-    },
-    {
-      month: '2026-06',
-      predictedTon: 2050,
-      predictedOilKg: 3321,
-      predictedSandKg: 168,
-      lowerBoundTon: 1930,
-      upperBoundTon: 2170,
-      seasonTag: '外銷旺季高點 / 100%防斷料',
-      dynamicSafetyStockOil: 2000,
-      dynamicRopOil: 3550
-    }
-  ]
+const FORECAST_OIL_ORDER = ['T-2227', 'B-1823', 'T-1206', 'P-1213', 'XF-5010'];
+const FORECAST_OIL_META = {
+  'T-2227':  { code: 'T-2227',  name: '紡絲助劑 T-2227',  concPct: 8,  isCompound: false, leadTime: 4, minSS: 250, color: '#06b6d4' },
+  'B-1823':  { code: 'B-1823',  name: '紡絲助劑 B-1823',  concPct: 12, isCompound: false, leadTime: 5, minSS: 150, color: '#3b82f6' },
+  'T-1206':  { code: 'T-1206',  name: '紡絲助劑 T-1206',  concPct: 15, isCompound: false, leadTime: 5, minSS: 250, color: '#f59e0b' },
+  'P-1213':  { code: 'P-1213',  name: '紡絲助劑 P-1213',  concPct: 15, isCompound: false, leadTime: 5, minSS: 200, color: '#10b981' },
+  'XF-5010': { code: 'XF-5010', name: '紡絲助劑 XF-5010', concPct: 20, isCompound: false,  leadTime: 7, minSS: 80,  color: '#a855f7' }
 };
 
-let cachedForecastData = DEFAULT_5YEARS_DATA;
+let selectedForecastOil = localStorage.getItem('barmag_selected_fc_oil') || 'T-2227';
+if (!FORECAST_OIL_META[selectedForecastOil]) selectedForecastOil = 'T-2227';
 
-// 2. 載入並渲染 5 年預測數據 (雙模支援：MS SQL 即時直連 + 離線基準鏡像)
-// 前端即時 Holt-Winters 季節性補正演算 (確保即使舊版後端未重啟也能算出正確波浪季節性與月份)
-function recomputeForecastFromHistory(historyData, forecastPeriods = 6) {
-  const n = Array.isArray(historyData) ? historyData.length : 0;
-  if (n < 12) return null;
-
+// 前端同步內建單一油種 Holt-Winters 季節分解與阻尼趨勢預測 (確保 0 毫秒無閃爍渲染)
+function computeSingleOilForecastClient(meta, historySeries, forecastPeriods = 6) {
+  const n = Array.isArray(historySeries) ? historySeries.length : 0;
+  const concRatio = (meta.concPct || 8) / 100.0;
   const parseYM = (str) => {
     const clean = String(str || '').trim().replace(/\//g, '-');
     const m = clean.match(/(\d{4})-(\d{1,2})/);
     if (m) return [parseInt(m[1], 10), parseInt(m[2], 10)];
-    return [2025, 12];
+    return [2026, 11];
   };
 
-  const monthlyAverages = Array(12).fill(0);
-  const monthlyCounts = Array(12).fill(0);
-  historyData.forEach((d) => {
+  const mSum = Array(12).fill(0);
+  const mCnt = Array(12).fill(0);
+  historySeries.forEach((d) => {
     const [, mNum] = parseYM(d.month);
     const mIdx = mNum - 1;
-    if (mIdx >= 0 && mIdx < 12) {
-      monthlyAverages[mIdx] += Number(d.weightTon || 0);
-      monthlyCounts[mIdx] += 1;
+    if (mIdx >= 0 && mIdx < 12 && d.oilKg > 0) {
+      mSum[mIdx] += d.oilKg;
+      mCnt[mIdx] += 1;
     }
   });
 
-  const seasonalIndices = monthlyAverages.map((sum, i) => (monthlyCounts[i] ? sum / monthlyCounts[i] : 0));
-  const validMonths = seasonalIndices.filter(v => v > 0);
-  const overallAvg = validMonths.length > 0 ? validMonths.reduce((a, b) => a + b, 0) / validMonths.length : 1;
-  const normalizedSeasonality = seasonalIndices.map((val) => (val > 0 && overallAvg > 0 ? val / overallAvg : 1));
+  const rawSeasonal = mSum.map((s, i) => (mCnt[i] > 0 ? s / mCnt[i] : 0));
+  const validVals = rawSeasonal.filter(v => v > 0);
+  const overallAvg = validVals.length > 0 ? validVals.reduce((a, b) => a + b, 0) / validVals.length : 1;
+  const seasonalIndices = rawSeasonal.map(v => (v > 0 && overallAvg > 0 ? Number((v / overallAvg).toFixed(3)) : 1.0));
 
-  // 排除極端未滿月低點以免拉歪斜率
-  const avgTon = historyData.reduce((a, b) => a + Number(b.weightTon || 0), 0) / n;
-  const regData = (n > 24 && Number(historyData[n - 1].weightTon) < avgTon * 0.35)
-    ? historyData.slice(0, n - 1)
-    : historyData;
-  const rn = regData.length;
-
-  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
-  regData.forEach((d, i) => {
+  const deseasonalized = historySeries.map((d) => {
     const [, mNum] = parseYM(d.month);
-    const mIdx = mNum - 1;
-    const deseasonalized = Number(d.weightTon || 0) / (normalizedSeasonality[mIdx] || 1);
-    sumX += i;
-    sumY += deseasonalized;
-    sumXY += i * deseasonalized;
-    sumX2 += i * i;
+    const sIdx = seasonalIndices[mNum - 1] || 1.0;
+    return d.oilKg / sIdx;
   });
 
-  const denom = (rn * sumX2 - sumX * sumX);
-  const slope = denom !== 0 ? (rn * sumXY - sumX * sumY) / denom : 0;
-  const intercept = (sumY - slope * sumX) / rn;
+  const nonZero = deseasonalized.filter(v => v > 0);
+  let level = nonZero.length > 0 ? nonZero[0] : 200;
+  let trend = 0;
+  const alpha = 0.32;
+  const beta = 0.08;
+  for (let i = 1; i < deseasonalized.length; i++) {
+    const val = deseasonalized[i] > 0 ? deseasonalized[i] : level * 0.7;
+    const prev = level;
+    level = alpha * val + (1 - alpha) * (level + trend);
+    trend = beta * (level - prev) + (1 - beta) * trend;
+  }
 
-  const [lastYear, lastMonthNum] = parseYM(historyData[n - 1].month);
-  const OIL_KG_PER_TON = 1.62;
-  const SAND_KG_PER_TON = 0.082;
+  const phi = 0.82;
+  const [lastYear, lastMonthNum] = parseYM(historySeries[n - 1]?.month || '2026-11');
   const forecast = [];
+  let dampedTrendSum = 0;
 
   for (let k = 1; k <= forecastPeriods; k++) {
+    dampedTrendSum += trend * Math.pow(phi, k);
     let nextMonth = lastMonthNum + k;
     let nextYear = lastYear;
     while (nextMonth > 12) { nextMonth -= 12; nextYear += 1; }
     const monthStr = `${nextYear}-${String(nextMonth).padStart(2, '0')}`;
-    const seasonFactor = normalizedSeasonality[nextMonth - 1] || 1.0;
+    const sFactor = seasonalIndices[nextMonth - 1] || 1.0;
 
-    const trendBase = intercept + slope * (n - 1 + k);
-    const predictedTon = Math.max(400, Math.round(trendBase * seasonFactor));
-    const margin = Math.round(predictedTon * 0.075);
-    const upperTon = predictedTon + margin;
-    const lowerTon = predictedTon - margin;
+    const baseLevel = Math.max(meta.minSS * 0.35, level + dampedTrendSum);
+    const predictedOilKg = Math.max(20, Math.round(baseLevel * sFactor));
+    const margin = Math.max(5, Math.round(predictedOilKg * 0.08));
+    const upperOilKg = predictedOilKg + margin;
+    const lowerOilKg = Math.max(10, predictedOilKg - margin);
+    const emulsionKg = Math.round(predictedOilKg / concRatio);
 
-    const predictedOilKg = Math.round(predictedTon * OIL_KG_PER_TON);
-    const predictedSandKg = Math.round(predictedTon * SAND_KG_PER_TON);
-    const dynamicSafetyStockOil = Math.round(200 * seasonFactor);
-    const dynamicRopOil = Math.round((predictedOilKg / 30) * 5 + dynamicSafetyStockOil);
+    const dailyOilKg = predictedOilKg / 30.0;
+    const dynamicSS = Math.max(Math.round(meta.minSS * 0.75), Math.round(meta.minSS * Math.min(1.45, Math.max(0.75, sFactor))));
+    const dynamicROP = Math.round(dailyOilKg * meta.leadTime + dynamicSS);
+
+    let seasonTag = '用量平穩';
+    if (sFactor >= 1.15) seasonTag = '🔥 旺季高峰';
+    else if (sFactor >= 1.06) seasonTag = '📈 旺季增量';
+    else if (sFactor <= 0.75) seasonTag = '❄️ 淡季低谷';
+    else if (sFactor <= 0.90) seasonTag = '📉 淡季減量';
 
     forecast.push({
       period: k,
       month: monthStr,
-      predictedTon,
-      upperTon,
-      lowerTon,
-      upperBoundTon: upperTon,
-      lowerBoundTon: lowerTon,
-      seasonFactor: parseFloat(seasonFactor.toFixed(3)),
-      seasonTag: seasonFactor >= 1.08 ? '🔥 旺季高檔' : (seasonFactor <= 0.92 ? '❄️ 淡季歲修' : '平穩期'),
       predictedOilKg,
-      predictedSandKg,
-      dynamicSafetyStockOil,
-      dynamicRopOil
+      lowerOilKg,
+      upperOilKg,
+      emulsionKg,
+      concPct: meta.concPct,
+      seasonFactor: sFactor,
+      seasonTag,
+      dynamicSS,
+      dynamicROP
     });
   }
-  return forecast;
+
+  const peakMonths = seasonalIndices
+    .map((v, i) => ({ m: i + 1, v }))
+    .filter(x => x.v >= 1.06)
+    .sort((a, b) => b.v - a.v)
+    .map(x => `${x.m}月`);
+
+  const lowMonths = seasonalIndices
+    .map((v, i) => ({ m: i + 1, v }))
+    .filter(x => x.v <= 0.90)
+    .sort((a, b) => a.v - b.v)
+    .map(x => `${x.m}月`);
+
+  return {
+    ...meta,
+    totalDoffCount: historySeries.reduce((s, x) => s + (x.doffCount || 0), 0),
+    totalOilKg: historySeries.reduce((s, x) => s + (x.oilKg || 0), 0),
+    seasonalIndices,
+    peakMonths,
+    lowMonths,
+    history: historySeries,
+    forecast
+  };
+}
+
+function buildDefaultPerOilData() {
+  const oils = {};
+  FORECAST_OIL_ORDER.forEach(code => {
+    const baseHist = PER_OIL_EMBEDDED_BASELINE.oils[code]?.history || [];
+    oils[code] = computeSingleOilForecastClient(FORECAST_OIL_META[code], baseHist, 6);
+  });
+  return {
+    mode: 'per_oil_v2',
+    isLiveDb: false,
+    dataSource: '5年各油種落筒與配方基準鏡像 (191 萬筆)',
+    months: PER_OIL_EMBEDDED_BASELINE.months,
+    oilOrder: FORECAST_OIL_ORDER,
+    oils
+  };
+}
+
+let cachedForecastData = buildDefaultPerOilData();
+
+function selectForecastOil(oilCode) {
+  if (!FORECAST_OIL_META[oilCode]) return;
+  selectedForecastOil = oilCode;
+  try { localStorage.setItem('barmag_selected_fc_oil', oilCode); } catch (_) {}
+  renderForecastUI(cachedForecastData, Boolean(cachedForecastData.isLiveDb));
 }
 
 function renderForecastUI(data, isLive) {
+  if (!data || !data.oils) return;
   const pillEl = document.getElementById('forecast-datasource-pill');
-  const doffEl = document.getElementById('forecast-total-doff');
-  const tonEl = document.getElementById('forecast-total-ton');
-  const kgEl = document.getElementById('forecast-total-kg');
-  const oilKgEl = document.getElementById('forecast-total-oil-kg');
-  const tbodyEl = document.getElementById('forecast-table-tbody');
-  const insightEl = document.getElementById('forecast-insight-box');
-
   if (pillEl) {
     if (isLive && data.isLiveDb) {
-      pillEl.textContent = '🟢 MS SQL 資料庫連通 (191 萬筆)';
+      pillEl.textContent = '🟢 資料庫各油種實績直連';
       pillEl.style.background = 'rgba(16,185,129,0.15)';
       pillEl.style.color = '#10b981';
-      pillEl.title = data.dataSource || 'MS SQL dbo.V_DoffList_5Years';
+      pillEl.title = data.dataSource || '';
     } else {
-      pillEl.textContent = '🟢 191 萬筆大數據基準 (離線展示模式)';
+      pillEl.textContent = '🟢 各油種 5 年實績基準';
       pillEl.style.background = 'rgba(6,182,212,0.15)';
       pillEl.style.color = '#06b6d4';
-      pillEl.title = '以 2021～2025 實體 191 萬筆落筒記錄 (72,847 公噸) 為鏡像基準';
+      pillEl.title = data.dataSource || '';
     }
   }
 
-  if (doffEl && data.summary) {
-    doffEl.innerHTML = `${Number(data.summary.totalDoffCount || 1918494).toLocaleString()} <span style="font-size: 1rem; font-weight: 500;">筆</span>`;
-  }
-  if (tonEl && data.summary) {
-    tonEl.innerHTML = `${Number(data.summary.totalCapacityTon || 72847).toLocaleString()} <span style="font-size: 1rem; font-weight: 500;">公噸</span>`;
-  }
-  if (kgEl && data.summary) {
-    kgEl.textContent = `約 ${(Number(data.summary.totalCapacityTon || 72847) * 1000).toLocaleString()} KG 總絲重`;
-  }
-  if (oilKgEl && data.summary) {
-    oilKgEl.innerHTML = `${Number(data.summary.totalOilConsumedKg || 118013).toLocaleString()} <span style="font-size: 1rem; font-weight: 500;">KG</span>`;
+  // 1. 更新 5 大油種切換按鈕高亮狀態
+  const tabsWrap = document.getElementById('forecast-oil-tabs');
+  if (tabsWrap) {
+    tabsWrap.innerHTML = FORECAST_OIL_ORDER.map(code => {
+      const m = FORECAST_OIL_META[code];
+      const active = code === selectedForecastOil;
+      const label = `🛢️ ${code} (濃度 ${m.concPct}%)`;
+      const style = active
+        ? `background: ${m.color}; color: #fff; border: 1px solid ${m.color}; font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.12);`
+        : '';
+      return `<button type="button" class="btn ${active ? 'btn-primary' : 'btn-secondary'} btn-sm" style="${style}" onclick="selectForecastOil('${code}')">${label}</button>`;
+    }).join('');
   }
 
-  if (tbodyEl && Array.isArray(data.forecast)) {
-    tbodyEl.innerHTML = data.forecast.map((f, idx) => {
+  const curOil = data.oils[selectedForecastOil] || data.oils['T-2227'];
+  if (!curOil) return;
+
+  // 2. 更新 4 張當前油種指標卡
+  const codeEl = document.getElementById('fc-card-oil-code');
+  const descEl = document.getElementById('fc-card-oil-desc');
+  const peakEl = document.getElementById('fc-card-peak-months');
+  const peakDescEl = document.getElementById('fc-card-peak-desc');
+  const lowEl = document.getElementById('fc-card-low-months');
+  const lowDescEl = document.getElementById('fc-card-low-desc');
+  const nextKgEl = document.getElementById('fc-card-next-kg');
+  const nextRopEl = document.getElementById('fc-card-next-rop');
+
+  if (codeEl) {
+    codeEl.style.color = curOil.color || 'var(--accent-cyan)';
+    codeEl.innerHTML = `${curOil.code} <span style="font-size:0.95rem; font-weight:700;">(濃度 ${curOil.concPct}%)</span>`;
+  }
+  if (descEl) {
+    descEl.textContent = `紡絲助劑 · 歷史累計耗油 ${Number(curOil.totalOilKg || 0).toLocaleString()} KG`;
+  }
+  if (peakEl) {
+    peakEl.textContent = (curOil.peakMonths && curOil.peakMonths.length > 0) ? curOil.peakMonths.slice(0, 4).join('、') : '全年平穩';
+  }
+  if (peakDescEl) {
+    peakDescEl.textContent = `最高旺季月份耗量達年均 ${Math.max(...(curOil.seasonalIndices || [1])).toFixed(2)} 倍`;
+  }
+  if (lowEl) {
+    lowEl.textContent = (curOil.lowMonths && curOil.lowMonths.length > 0) ? curOil.lowMonths.slice(0, 4).join('、') : '無明顯淡季';
+  }
+  if (lowDescEl) {
+    lowDescEl.textContent = `最低淡季月份約為年均 ${Math.min(...(curOil.seasonalIndices || [1])).toFixed(2)} 倍`;
+  }
+  const nextFc = (curOil.forecast && curOil.forecast[0]) ? curOil.forecast[0] : null;
+  if (nextKgEl && nextFc) {
+    nextKgEl.innerHTML = `${Number(nextFc.predictedOilKg).toLocaleString()} <span style="font-size:0.95rem; font-weight:500;">KG</span>`;
+  }
+  if (nextRopEl && nextFc) {
+    nextRopEl.textContent = `${nextFc.month} (${nextFc.seasonTag}) · 建議 ROP：${Number(nextFc.dynamicROP).toLocaleString()} KG`;
+  }
+
+  // 3. 渲染 5 大油種全年 1~12 月平均使用量色階熱力圖 (顏色越深 ＝ 該月使用量越多)
+  const matrixTbody = document.getElementById('forecast-season-matrix-tbody');
+  if (matrixTbody) {
+    const interpHex = (t) => {
+      // 5 階單色深淺漸層：極淺藍 (#eff6ff) -> 淺藍 (#bfdbfe) -> 中藍 (#60a5fa) -> 深藍 (#2563eb) -> 極深藍 (#1e3a8a)
+      const stops = [
+        [239, 246, 255],
+        [191, 219, 254],
+        [96, 165, 250],
+        [37, 99, 235],
+        [30, 58, 138]
+      ];
+      const clamped = Math.max(0, Math.min(1, t));
+      const pos = clamped * (stops.length - 1);
+      const idx = Math.min(stops.length - 2, Math.floor(pos));
+      const frac = pos - idx;
+      const r = Math.round(stops[idx][0] + (stops[idx + 1][0] - stops[idx][0]) * frac);
+      const g = Math.round(stops[idx][1] + (stops[idx + 1][1] - stops[idx][1]) * frac);
+      const b = Math.round(stops[idx][2] + (stops[idx + 1][2] - stops[idx][2]) * frac);
+      return `rgb(${r}, ${g}, ${b})`;
+    };
+
+    matrixTbody.innerHTML = FORECAST_OIL_ORDER.map(code => {
+      const o = data.oils[code];
+      if (!o) return '';
+      const isSel = code === selectedForecastOil;
+      const rowStyle = isSel ? 'outline: 2px solid #a855f7; outline-offset: -2px;' : '';
+
+      // 統計該油種歷年 1~12 月各自的實際平均月耗油量 (KG)
+      const mSum = Array(12).fill(0);
+      const mCnt = Array(12).fill(0);
+      (o.history || []).forEach(d => {
+        const mMatch = String(d.month || '').match(/\d{4}-(\d{1,2})/);
+        if (mMatch) {
+          const mIdx = parseInt(mMatch[1], 10) - 1;
+          if (mIdx >= 0 && mIdx < 12) {
+            mSum[mIdx] += Number(d.oilKg || 0);
+            mCnt[mIdx] += 1;
+          }
+        }
+      });
+      const mAvg = mSum.map((s, idx) => (mCnt[idx] > 0 ? Math.round(s / mCnt[idx]) : 0));
+      const minAvg = Math.min(...mAvg);
+      const maxAvg = Math.max(...mAvg);
+      const span = Math.max(1, maxAvg - minAvg);
+
+      const cells = mAvg.map((avgKg, mIdx) => {
+        const ratio = (avgKg - minAvg) / span; // 0.0 (最淡) ~ 1.0 (最旺/使用量最多)
+        const bg = interpHex(ratio);
+        const fg = ratio >= 0.50 ? '#ffffff' : '#1e293b';
+        const fw = ratio >= 0.60 ? '800' : '600';
+        return `<td style="padding: 3px 2px;">
+          <div style="background:${bg}; color:${fg}; font-weight:${fw}; font-family:monospace; font-size:0.76rem; padding:0.42rem 0.1rem; border-radius:5px; transition:transform 0.12s;" title="${code} ${mIdx + 1}月歷年平均使用量：${avgKg.toLocaleString()} KG">
+            ${avgKg.toLocaleString()} <span style="font-size:0.65rem; opacity:0.85;">KG</span>
+          </div>
+        </td>`;
+      }).join('');
+
+      return `
+        <tr onclick="selectForecastOil('${code}')" style="cursor:pointer; border-bottom:1px solid var(--border-color); ${rowStyle}" title="點擊切換下方 ${code} 預測曲線">
+          <td style="padding:0.5rem 0.4rem; text-align:center; font-weight:800; color:${o.color}; white-space:nowrap;">
+            ${isSel ? '▶ ' : ''}${code}
+          </td>
+          ${cells}
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // 4. 更新圖表與表格標題
+  const chartTitleEl = document.getElementById('forecast-chart-title');
+  const tableTitleEl = document.getElementById('forecast-table-title');
+  const typeNote = `濃度 ${curOil.concPct}%`;
+  if (chartTitleEl) {
+    chartTitleEl.innerHTML = `<span>📈</span> 【${curOil.code} (${typeNote})】歷年月耗油量實績與未來 6 個月淡旺季預測曲線`;
+  }
+  if (tableTitleEl) {
+    tableTitleEl.innerHTML = `<span>📋</span> 【${curOil.code} (${typeNote})】未來 6 個月原油需求預測、淡旺季與動態安全庫存決策表`;
+  }
+
+  // 5. 渲染該油種未來 6 個月預測決策表 (8 欄全置中)
+  const tbodyEl = document.getElementById('forecast-table-tbody');
+  if (tbodyEl && Array.isArray(curOil.forecast)) {
+    tbodyEl.innerHTML = curOil.forecast.map((f, idx) => {
       let badgeColor = '#64748b';
       let badgeBg = 'rgba(100,116,139,0.15)';
-      if (f.seasonTag.includes('旺季')) {
+      if (f.seasonTag.includes('高峰')) {
         badgeColor = '#ef4444';
-        badgeBg = 'rgba(239,68,68,0.15)';
-      } else if (f.seasonTag.includes('穩健') || f.seasonTag.includes('回溫')) {
-        badgeColor = '#10b981';
-        badgeBg = 'rgba(16,185,129,0.15)';
-      } else if (f.seasonTag.includes('淡季') || f.seasonTag.includes('春節')) {
-        badgeColor = '#06b6d4';
-        badgeBg = 'rgba(6,182,212,0.15)';
+        badgeBg = 'rgba(239,68,68,0.16)';
+      } else if (f.seasonTag.includes('旺季')) {
+        badgeColor = '#d97706';
+        badgeBg = 'rgba(245,158,11,0.16)';
+      } else if (f.seasonTag.includes('淡季')) {
+        badgeColor = '#0891b2';
+        badgeBg = 'rgba(6,182,212,0.16)';
       }
 
       return `
         <tr style="border-bottom: 1px solid var(--border-color);">
-          <td style="padding: 0.65rem 0.5rem; text-align: center; font-weight: 700; color: #a855f7; font-family: monospace;">
+          <td style="padding: 0.65rem 0.4rem; text-align: center; font-weight: 700; color: #a855f7; font-family: monospace;">
             ${f.month}
-            ${idx === 0 ? '<span style="font-size:0.65rem; background:#a855f7; color:#fff; padding:1px 5px; border-radius:3px; margin-left:4px;">次月首發</span>' : ''}
+            ${idx === 0 ? '<span style="font-size:0.65rem; background:#a855f7; color:#fff; padding:1px 5px; border-radius:3px; margin-left:4px;">次月</span>' : ''}
           </td>
-          <td style="padding: 0.65rem 0.5rem; text-align: center; font-family: monospace; font-weight: 700;">
-            ${Number(f.predictedTon).toLocaleString()} 公噸
-          </td>
-          <td style="padding: 0.65rem 0.5rem; text-align: center; font-family: monospace; color: var(--text-muted); font-size: 0.85rem;">
-            ${Number(f.lowerBoundTon ?? f.lowerTon ?? Math.round(f.predictedTon * 0.925)).toLocaleString()} ~ ${Number(f.upperBoundTon ?? f.upperTon ?? Math.round(f.predictedTon * 1.075)).toLocaleString()}
-          </td>
-          <td style="padding: 0.65rem 0.5rem; text-align: center; font-family: monospace; color: #f59e0b; font-weight: 700;">
+          <td style="padding: 0.65rem 0.4rem; text-align: center; font-family: monospace; color: #f59e0b; font-weight: 800; font-size: 0.94rem;">
             ${Number(f.predictedOilKg).toLocaleString()} KG
           </td>
-          <td style="padding: 0.65rem 0.5rem; text-align: center; font-family: monospace; color: #06b6d4; font-weight: 600;">
-            ${Number(f.predictedSandKg).toLocaleString()} KG
+          <td style="padding: 0.65rem 0.4rem; text-align: center; font-family: monospace; color: var(--text-muted); font-size: 0.84rem;">
+            ${Number(f.lowerOilKg).toLocaleString()} ~ ${Number(f.upperOilKg).toLocaleString()} KG
           </td>
-          <td style="padding: 0.65rem 0.5rem; text-align: center;">
+          <td style="padding: 0.65rem 0.4rem; text-align: center; font-family: monospace; color: #06b6d4; font-weight: 600;">
+            ${Number(f.emulsionKg).toLocaleString()} KG <span style="font-size:0.72rem; opacity:0.8;">(${curOil.concPct}%)</span>
+          </td>
+          <td style="padding: 0.65rem 0.4rem; text-align: center; font-family: monospace; font-weight: 700;">
+            ${Number(f.seasonFactor).toFixed(2)}x
+          </td>
+          <td style="padding: 0.65rem 0.4rem; text-align: center;">
             <span style="background: ${badgeBg}; color: ${badgeColor}; padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap;">
               ${f.seasonTag}
             </span>
           </td>
-          <td style="padding: 0.65rem 0.5rem; text-align: center; font-family: monospace;">
-            ${Number(f.dynamicSafetyStockOil).toLocaleString()} KG
+          <td style="padding: 0.65rem 0.4rem; text-align: center; font-family: monospace;">
+            ${Number(f.dynamicSS).toLocaleString()} KG
           </td>
-          <td style="padding: 0.65rem 0.5rem; text-align: center; font-family: monospace; font-weight: 700; color: #a855f7;">
-            ${Number(f.dynamicRopOil).toLocaleString()} KG
+          <td style="padding: 0.65rem 0.4rem; text-align: center; font-family: monospace; font-weight: 700; color: #a855f7;">
+            ${Number(f.dynamicROP).toLocaleString()} KG
           </td>
         </tr>
       `;
     }).join('');
   }
 
+  // 6. 渲染該油種專屬決策洞察
+  const insightEl = document.getElementById('forecast-insight-box');
   if (insightEl) {
+    const peakText = (curOil.peakMonths && curOil.peakMonths.length) ? curOil.peakMonths.join('、') : '全年平穩';
+    const lowText = (curOil.lowMonths && curOil.lowMonths.length) ? curOil.lowMonths.join('、') : '無明顯淡季';
+    const concExplain = `<strong>${curOil.code} 配油濃度為 ${curOil.concPct}%</strong>（前置交期 ${curOil.leadTime} 天），系統已依該油種專屬機台與批號投產紀錄獨立拆解季節指數並換算耗油量。`;
     insightEl.innerHTML = `
-      <div style="font-weight: 600; color: #a855f7; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem;">
-        <span>🧠 Holt-Winters 時間序列與動態 ROP 決策洞察</span>
-        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 400;">(${data.dataSource || '191 萬筆真實落筒歷史'})</span>
+      <div style="font-weight: 700; color: ${curOil.color}; margin-bottom: 0.3rem; display: flex; align-items: center; gap: 0.5rem;">
+        <span>🧠 【${curOil.code}】專屬淡旺季與備料決策建議</span>
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 400;">(${data.dataSource || ''})</span>
       </div>
-      <p style="margin: 0; line-height: 1.6;">
-        <strong>1. 產能景氣週期：</strong> 5 年大數據清楚呈現 2021 年高檔 (1.72 萬噸) ➔ 2023 年化纖產業低谷 (0.97 萬噸) ➔ 2024~2025 年強勁復甦並創歷史新高 (1.98 萬噸)。<br>
-        <strong>2. 季節性動態調控：</strong> AI 偵測到每年 7~9 月為傳統外銷備貨旺季，模型自動超前 45 天拉高再訂購點 (ROP) 至 3,450 KG，達成 100% 斷料防禦；而在 1~2 月春節淡季自動下調安全庫存，避免油劑氧化與資金積壓，預估年省呆滯庫存持有成本約 18%。
+      <p style="margin: 0;">
+        1. ${concExplain}<br>
+        2. <strong>淡旺季規律：</strong>歷史實績顯示本油種於 <strong style="color:#ef4444;">${peakText}</strong> 為投產旺季（建議提前拉高安全庫存與 ROP），於 <strong style="color:#0891b2;">${lowText}</strong> 為換線或歲修淡季（可適度控管叫貨量避免庫存積壓）。
       </p>
     `;
   }
 
   setTimeout(() => {
-    renderForecastChart(data.history, data.forecast);
-  }, 50);
+    renderActiveForecastChart();
+  }, 20);
 }
 
 async function load5YearsForecastData(isManual = false) {
   const pillEl = document.getElementById('forecast-datasource-pill');
-
   if (isManual) {
-    if (pillEl) pillEl.textContent = '🔄 正在計算 AI 模型...';
-    showToast('🤖 正在計算 5 年 191 萬筆落筒數據與 Holt-Winters AI 預測模型...', 'info');
+    if (pillEl) pillEl.textContent = '🔄 正在運算各油種淡旺季模型...';
+    showToast('🤖 正在依各油種獨立演算淡旺季指數與未來 6 個月原油需求...', 'info');
   }
 
-  // 立即從 localStorage 渲染上次最新預測結果，避免等待 API 的 1 秒空檔閃回預設靜態畫面
-  let data = DEFAULT_5YEARS_DATA;
+  // 0ms 立即渲染內建/快取之 5 大油種數據，杜絕重整畫面閃跳
+  let data = cachedForecastData || buildDefaultPerOilData();
   try {
-    const cachedRaw = localStorage.getItem('barmag_last_forecast');
+    const cachedRaw = localStorage.getItem('barmag_per_oil_forecast_v5');
     if (cachedRaw) {
       const parsed = JSON.parse(cachedRaw);
-      if (parsed && Array.isArray(parsed.forecast) && parsed.forecast.length > 0) {
-        const allFlat = parsed.forecast.every(f => Number(f.seasonFactor || 1) === 1);
-        if (allFlat && Array.isArray(parsed.history) && parsed.history.length >= 12) {
-          const recomputed = recomputeForecastFromHistory(parsed.history, 6);
-          if (recomputed) parsed.forecast = recomputed;
-        }
+      if (parsed && parsed.mode === 'per_oil_v2' && parsed.oils) {
         data = parsed;
         cachedForecastData = data;
-        renderForecastUI(data, Boolean(data.isLiveDb));
       }
     }
   } catch (_) {}
+  renderForecastUI(data, Boolean(data.isLiveDb));
 
   let fetchSucceeded = false;
   try {
     const res = await fetch(apiUrl('/api/forecast/5years'));
     if (res.ok) {
       const json = await res.json();
-      if (json && json.success && Array.isArray(json.history) && Array.isArray(json.forecast)) {
-        // 標準化歷史月份格式 (YYYY/MM -> YYYY-MM)
-        json.history = json.history.map(h => ({
-          ...h,
-          month: String(h.month || '').replace(/\//g, '-')
-        }));
-        // 若後端回傳舊版平線 (seasonFactor 全為 1 或含 NaN)，立刻依真實歷史 60 個月重新演算季節波浪
-        const needsRecompute = json.forecast.some(f => !f.month || String(f.month).includes('NaN') || f.lowerBoundTon === undefined)
-          || json.forecast.every(f => Number(f.seasonFactor || 1) === 1);
-        if (needsRecompute && json.history.length >= 12) {
-          const recomputed = recomputeForecastFromHistory(json.history, 6);
-          if (recomputed) json.forecast = recomputed;
-        }
+      if (json && json.success && json.mode === 'per_oil_v2' && json.oils) {
         data = json;
         fetchSucceeded = true;
       }
     }
   } catch (err) {
-    console.warn('API /api/forecast/5years 離線，使用 191 萬筆大數據基準鏡像:', err);
+    console.warn('API /api/forecast/5years 離線，使用內建各油種 71 個月實績基準:', err.message);
   }
 
   cachedForecastData = data;
   try {
-    if (fetchSucceeded) localStorage.setItem('barmag_last_forecast', JSON.stringify(data));
+    if (fetchSucceeded) localStorage.setItem('barmag_per_oil_forecast_v5', JSON.stringify(data));
   } catch (_) {}
-  renderForecastUI(data, fetchSucceeded);
 
+  renderForecastUI(data, fetchSucceeded);
   if (isManual) {
-    showToast('✅ 5 年大數據與 AI 產能預測模型重新運算完成！', 'success');
+    showToast('✅ 各油種淡旺季與未來 6 個月耗量預測更新完成！', 'success');
   }
 }
 
-// 3. 繪製 5 年歷史 + 6 個月 AI 預測 Canvas 複合圖表
-let forecastHoverState = null;
+let forecastHoverIndex = null;
 
-function renderForecastChart(historyData, forecastData, hoverIndex = null) {
+function renderActiveForecastChart(hoverIdx = forecastHoverIndex) {
+  const curOil = (cachedForecastData && cachedForecastData.oils)
+    ? (cachedForecastData.oils[selectedForecastOil] || cachedForecastData.oils['T-2227'])
+    : null;
+  if (!curOil) return;
+  renderForecastChart(curOil.history, curOil.forecast, hoverIdx, curOil);
+}
+
+function renderForecastChart(historyData, forecastData, hoverIndex = null, oilMeta = null) {
   const canvas = document.getElementById('forecastCanvas');
   if (!canvas) return;
-
   const container = canvas.parentElement;
-  let w = container ? container.clientWidth : 0;
-  if (!w || w < 200) {
-    w = canvas.getBoundingClientRect().width || (window.innerWidth ? Math.min(window.innerWidth - 60, 1100) : 800);
-  }
-  let h = container ? container.clientHeight : 0;
-  if (!h || h < 150) h = 320;
+  const w = container ? container.clientWidth : 900;
+  const h = container ? container.clientHeight : 310;
+  if (w <= 0 || h <= 0) return;
 
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(w * dpr);
@@ -3597,438 +3623,329 @@ function renderForecastChart(historyData, forecastData, hoverIndex = null) {
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, w, h);
 
-  const hist = (Array.isArray(historyData) && historyData.length > 0) ? historyData : DEFAULT_5YEARS_DATA.history;
-  const fore = (Array.isArray(forecastData) && forecastData.length > 0) ? forecastData : DEFAULT_5YEARS_DATA.forecast;
+  const hist = Array.isArray(historyData) ? historyData : [];
+  const fore = Array.isArray(forecastData) ? forecastData : [];
+  if (hist.length === 0) return;
 
-  const padLeft = 60;
-  const padRight = 50;
-  const padTop = 45;
-  const padBottom = 42;
-  const chartW = w - padLeft - padRight;
-  const chartH = h - padTop - padBottom;
+  const lineColor = (oilMeta && oilMeta.color) ? oilMeta.color : '#06b6d4';
+  const oilLabel = (oilMeta && oilMeta.code) ? `${oilMeta.code} (${oilMeta.concPct}%)` : selectedForecastOil;
 
-  // 計算最大 Y 軸值
-  let maxVal = 0;
-  hist.forEach(d => { if (d.weightTon > maxVal) maxVal = d.weightTon; });
-  fore.forEach(d => {
-    if (d.upperBoundTon > maxVal) maxVal = d.upperBoundTon;
-    if (d.predictedTon > maxVal) maxVal = d.predictedTon;
-  });
-  maxVal = Math.ceil((maxVal * 1.15) / 500) * 500;
-  if (maxVal < 1000) maxVal = 2500;
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const textColor = isLight ? '#475569' : '#94a3b8';
+  const gridColor = isLight ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.07)';
 
-  // 1. 繪製 Y 軸刻度與背景水平網格線
+  const padLeft = 68;
+  const padRight = 28;
+  const padTop = 38;
+  const padBottom = 34;
+  const plotW = w - padLeft - padRight;
+  const plotH = h - padTop - padBottom;
+
+  // 左 72% 呈現歷史月耗油量 (KG)，右 28% 放大呈現未來 6 個月預測區間
+  const histW = plotW * 0.72;
+  const foreW = plotW * 0.28;
+
+  const getX = (idx) => {
+    if (idx < hist.length) {
+      return padLeft + (idx / Math.max(1, hist.length - 1)) * histW;
+    }
+    const fIdx = idx - hist.length + 1;
+    return padLeft + histW + (fIdx / Math.max(1, fore.length)) * foreW;
+  };
+
+  let maxKg = 100;
+  hist.forEach(d => { if (d.oilKg > maxKg) maxKg = d.oilKg; });
+  fore.forEach(d => { if (d.upperOilKg > maxKg) maxKg = d.upperOilKg; });
+  maxKg = Math.ceil((maxKg * 1.18) / 50) * 50;
+
+  const getY = (val) => padTop + plotH - (val / maxKg) * plotH;
+
+  // 水平格線與 KG 刻度
+  ctx.font = '11px Inter, sans-serif';
+  ctx.fillStyle = textColor;
+  ctx.strokeStyle = gridColor;
   ctx.lineWidth = 1;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.font = '11px sans-serif';
-
-  const ySteps = 5;
-  for (let i = 0; i <= ySteps; i++) {
-    const val = Math.round((maxVal / ySteps) * i);
-    const y = padTop + chartH - (val / maxVal) * chartH;
-
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const val = Math.round((maxKg / steps) * i);
+    const y = getY(val);
     ctx.beginPath();
     ctx.moveTo(padLeft, y);
     ctx.lineTo(w - padRight, y);
     ctx.stroke();
-
-    ctx.fillStyle = '#64748b';
-    ctx.fillText(val.toLocaleString() + ' T', padLeft - 8, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(`${val.toLocaleString()} KG`, padLeft - 8, y + 4);
   }
 
-  // 2. 劃分 X 軸座標 (歷史 70% 寬度，預測 30% 寬度，大幅拉開間距避免重疊)
-  const histW = chartW * 0.70;
-  const foreW = chartW * 0.30;
-  const getX = (idx) => {
-    if (idx < hist.length) {
-      return padLeft + (idx / Math.max(1, hist.length - 1)) * histW;
-    } else {
-      const fIdx = idx - hist.length + 1;
-      return padLeft + histW + (fIdx / fore.length) * foreW;
+  // X 軸年份標記
+  ctx.textAlign = 'center';
+  hist.forEach((d, i) => {
+    if (String(d.month).endsWith('-01')) {
+      const yr = String(d.month).slice(0, 4);
+      ctx.fillStyle = textColor;
+      ctx.fillText(yr, getX(i), h - 10);
     }
-  };
-  const getY = (val) => padTop + chartH - (val / maxVal) * chartH;
+  });
 
-  // 3. 繪製歷史 60 個月月產能 (漸層藍色 Area 曲線)
-  if (hist.length > 0) {
-    const areaGrad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
-    areaGrad.addColorStop(0, 'rgba(6, 182, 212, 0.35)');
-    areaGrad.addColorStop(1, 'rgba(6, 182, 212, 0.02)');
+  // 預測分界線與紫色淡底區
+  const splitX = getX(hist.length - 1);
+  ctx.save();
+  ctx.fillStyle = isLight ? 'rgba(168,85,247,0.04)' : 'rgba(168,85,247,0.07)';
+  ctx.fillRect(splitX, padTop, w - padRight - splitX, plotH);
+  ctx.strokeStyle = '#a855f7';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(splitX, padTop);
+  ctx.lineTo(splitX, padTop + plotH);
+  ctx.stroke();
+  ctx.fillStyle = '#a855f7';
+  ctx.font = 'bold 11px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('▼ 預測未來半年 (6個月) 使用量', splitX + (w - padRight - splitX) / 2, padTop + 14);
+  ctx.restore();
 
+  // 1. 歷史耗油曲線與面積
+  ctx.beginPath();
+  hist.forEach((d, i) => {
+    const x = getX(i);
+    const y = getY(d.oilKg);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.lineTo(splitX, padTop + plotH);
+  ctx.lineTo(getX(0), padTop + plotH);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+  grad.addColorStop(0, lineColor + '38');
+  grad.addColorStop(1, lineColor + '03');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.beginPath();
+  hist.forEach((d, i) => {
+    const x = getX(i);
+    const y = getY(d.oilKg);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+
+  // 2. 95% 信賴區間帶
+  if (fore.length > 0) {
     ctx.beginPath();
-    ctx.moveTo(getX(0), padTop + chartH);
-    for (let i = 0; i < hist.length; i++) {
-      ctx.lineTo(getX(i), getY(hist[i].weightTon));
-    }
-    ctx.lineTo(getX(hist.length - 1), padTop + chartH);
-    ctx.closePath();
-    ctx.fillStyle = areaGrad;
-    ctx.fill();
-
-    // 歷史主折線
-    ctx.beginPath();
-    for (let i = 0; i < hist.length; i++) {
-      const px = getX(i);
-      const py = getY(hist[i].weightTon);
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.strokeStyle = '#06b6d4';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-
-  // 4. 繪製預測分界線 (垂直紫色虛線 + 頂部文字)
-  if (hist.length > 0 && fore.length > 0) {
-    const splitX = getX(hist.length - 1);
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = '#a855f7';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(splitX, padTop - 15);
-    ctx.lineTo(splitX, padTop + chartH);
-    ctx.stroke();
-    ctx.restore();
-
-    ctx.fillStyle = '#a855f7';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('▼ 2026 AI 預測分界', splitX, padTop - 22);
-  }
-
-  // 5. 繪製未來 6 個月 95% 信賴區間陰影帶
-  if (fore.length > 0 && hist.length > 0) {
-    const lastHist = hist[hist.length - 1];
-    ctx.beginPath();
-    ctx.moveTo(getX(hist.length - 1), getY(lastHist.weightTon));
-    for (let j = 0; j < fore.length; j++) {
-      ctx.lineTo(getX(hist.length + j), getY(fore[j].upperBoundTon));
-    }
+    ctx.moveTo(splitX, getY(hist[hist.length - 1].oilKg));
+    fore.forEach((f, j) => ctx.lineTo(getX(hist.length + j), getY(f.upperOilKg)));
     for (let j = fore.length - 1; j >= 0; j--) {
-      ctx.lineTo(getX(hist.length + j), getY(fore[j].lowerBoundTon));
+      ctx.lineTo(getX(hist.length + j), getY(fore[j].lowerOilKg));
     }
-    ctx.lineTo(getX(hist.length - 1), getY(lastHist.weightTon));
     ctx.closePath();
-    ctx.fillStyle = 'rgba(168, 85, 247, 0.18)';
+    ctx.fillStyle = 'rgba(168, 85, 247, 0.16)';
     ctx.fill();
 
-    // 6. 繪製預測主折線 (高亮紫線)
+    // 3. 預測紫色主線與交錯數值膠囊
     ctx.beginPath();
-    ctx.moveTo(getX(hist.length - 1), getY(lastHist.weightTon));
-    for (let j = 0; j < fore.length; j++) {
-      ctx.lineTo(getX(hist.length + j), getY(fore[j].predictedTon));
-    }
+    ctx.moveTo(splitX, getY(hist[hist.length - 1].oilKg));
+    fore.forEach((f, j) => ctx.lineTo(getX(hist.length + j), getY(f.predictedOilKg)));
     ctx.strokeStyle = '#a855f7';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // 繪製預測點、高對比防重疊膠囊標籤
     fore.forEach((f, j) => {
-      const px = getX(hist.length + j);
-      const py = getY(f.predictedTon);
-
-      // 發光外圈
+      const fx = getX(hist.length + j);
+      const fy = getY(f.predictedOilKg);
       ctx.beginPath();
-      ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.arc(fx, fy, 4, 0, Math.PI * 2);
       ctx.fillStyle = '#a855f7';
       ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // 錯開上下高度：偶數在上方、奇數在下方，完全不重疊
-      const isAbove = (j % 2 === 0);
-      const labelY = isAbove ? (py - 14) : (py + 22);
-      const textStr = Number(f.predictedTon).toLocaleString() + 'T';
-
-      ctx.font = 'bold 11px monospace';
+      // 月份 X 軸簡碼
+      ctx.fillStyle = '#a855f7';
+      ctx.font = '10px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const textW = ctx.measureText(textStr).width;
+      ctx.fillText(f.month.slice(5) + '月', fx, h - 10);
 
-      // 繪製半透明紫色膠囊底色
-      ctx.fillStyle = 'rgba(147, 51, 234, 0.92)';
+      // 上下交錯顯示 KG 標籤避免重疊
+      const tag = `${f.predictedOilKg}KG`;
+      ctx.font = 'bold 10px Inter, sans-serif';
+      const tw = ctx.measureText(tag).width + 8;
+      const offsetY = (j % 2 === 0) ? -18 : 14;
+      ctx.fillStyle = '#a855f7';
       ctx.beginPath();
-      const r = 3;
-      const rx = px - textW / 2 - 4;
-      const ry = labelY - 8;
-      const rw = textW + 8;
-      const rh = 16;
-      ctx.roundRect ? ctx.roundRect(rx, ry, rw, rh, r) : ctx.rect(rx, ry, rw, rh);
+      ctx.roundRect ? ctx.roundRect(fx - tw / 2, fy + offsetY - 9, tw, 15, 4) : ctx.rect(fx - tw / 2, fy + offsetY - 9, tw, 15);
       ctx.fill();
-
-      // 白色清晰文字
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(textStr, px, labelY);
-
-      // 上下連接小引導線
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.6)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      if (isAbove) {
-        ctx.moveTo(px, py - 5);
-        ctx.lineTo(px, ry + rh);
-      } else {
-        ctx.moveTo(px, py + 5);
-        ctx.lineTo(px, ry);
-      }
-      ctx.stroke();
+      ctx.fillText(tag, fx, fy + offsetY + 2);
     });
   }
 
-  // 7. X 軸標籤 (每年開頭標記 + 預測標記)
-  ctx.fillStyle = '#64748b';
-  ctx.font = '11px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-
-  hist.forEach((d, idx) => {
-    if (d.month.endsWith('-01')) {
-      const year = d.month.substring(0, 4);
-      const px = getX(idx);
-      ctx.fillText(year, px, padTop + chartH + 18);
-
-      // 小刻度
-      ctx.strokeStyle = '#94a3b8';
-      ctx.beginPath();
-      ctx.moveTo(px, padTop + chartH);
-      ctx.lineTo(px, padTop + chartH + 4);
-      ctx.stroke();
-    }
-  });
-
-  if (fore.length > 0) {
-    const foreMiddleX = padLeft + histW + foreW / 2;
-    ctx.fillStyle = '#a855f7';
-    ctx.font = 'bold 11px sans-serif';
-    ctx.fillText('🔮 2026 AI 預測區間 (6個月)', foreMiddleX, padTop + chartH + 18);
-  }
-
-  // 8. 繪製頂部圖例 (Legend)
-  const legY = 18;
-  // 歷史
-  ctx.fillStyle = '#06b6d4';
-  ctx.beginPath();
-  ctx.arc(padLeft + 10, legY, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#64748b';
-  ctx.font = '12px sans-serif';
+  // 圖例
+  ctx.save();
+  ctx.font = '11px Inter, sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('歷史月實績產能 (5 年 60 個月)', padLeft + 20, legY + 4);
+  const leg1Text = `${oilLabel} 歷史每月實際使用量 (KG)`;
+  ctx.fillStyle = lineColor;
+  ctx.beginPath(); ctx.arc(padLeft + 6, 15, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = textColor;
+  ctx.fillText(leg1Text, padLeft + 16, 19);
 
-  // 預測
-  const legForeX = padLeft + 220;
+  const leg2X = padLeft + 34 + ctx.measureText(leg1Text).width;
   ctx.fillStyle = '#a855f7';
-  ctx.beginPath();
-  ctx.arc(legForeX, legY, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#64748b';
-  ctx.fillText('AI Holt-Winters 產能預測 (未來 6 個月)', legForeX + 10, legY + 4);
+  ctx.beginPath(); ctx.arc(leg2X, 15, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = textColor;
+  ctx.fillText('紫色 Trend：預測未來半年每月使用量 (KG)', leg2X + 10, 19);
+  ctx.restore();
 
-  // 信賴區間
-  const legBandX = legForeX + 260;
-  ctx.fillStyle = 'rgba(168, 85, 247, 0.4)';
-  ctx.fillRect(legBandX, legY - 5, 14, 10);
-  ctx.fillStyle = '#64748b';
-  ctx.fillText('95% 統計信賴區間', legBandX + 20, legY + 4);
-
-  // 9. 若使用者滑鼠懸停 (Hover)，繪製準星追蹤線與聚焦點
-  if (hoverIndex !== null && hoverIndex !== undefined) {
-    const isForeHover = hoverIndex >= hist.length;
-    const px = getX(hoverIndex);
-    let valY = 0;
-    if (isForeHover) {
-      valY = getY(fore[hoverIndex - hist.length].predictedTon);
-    } else {
-      valY = getY(hist[hoverIndex].weightTon);
-    }
+  // 滑鼠懸浮十字準心與提示卡
+  const totalPts = hist.length + fore.length;
+  if (hoverIndex !== null && hoverIndex >= 0 && hoverIndex < totalPts) {
+    const hx = getX(hoverIndex);
+    const isFore = hoverIndex >= hist.length;
+    const item = isFore ? fore[hoverIndex - hist.length] : hist[hoverIndex];
+    const valKg = isFore ? item.predictedOilKg : item.oilKg;
+    const hy = getY(valKg);
 
     ctx.save();
+    ctx.strokeStyle = isFore ? '#a855f7' : lineColor;
     ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = isForeHover ? '#a855f7' : '#06b6d4';
-    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(px, padTop);
-    ctx.lineTo(px, padTop + chartH);
+    ctx.moveTo(hx, padTop);
+    ctx.lineTo(hx, padTop + plotH);
     ctx.stroke();
-    ctx.restore();
 
-    // 高亮聚焦圈
+    ctx.setLineDash([]);
     ctx.beginPath();
-    ctx.arc(px, valY, 8, 0, Math.PI * 2);
-    ctx.fillStyle = isForeHover ? 'rgba(168, 85, 247, 0.3)' : 'rgba(6, 182, 212, 0.3)';
+    ctx.arc(hx, hy, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = isFore ? '#a855f7' : lineColor;
     ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = isForeHover ? '#a855f7' : '#06b6d4';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
     ctx.stroke();
-  }
 
-  // 10. 初始化或綁定 Canvas 互動式懸停 (Hover Tooltip)
-  bindForecastChartHover(canvas, hist, fore, getX, getY, padLeft, padRight, chartW);
+    const lines = isFore
+      ? [
+          `🔮 ${item.month} (${oilLabel} 預測)`,
+          `預測原油：${Number(item.predictedOilKg).toLocaleString()} KG`,
+          `95% 區間：${Number(item.lowerOilKg).toLocaleString()} ~ ${Number(item.upperOilKg).toLocaleString()} KG`,
+          `淡旺季：${item.seasonTag} (${item.seasonFactor}x)`
+        ]
+      : [
+          `📊 ${item.month} (${oilLabel} 實績)`,
+          `實績耗油：${Number(item.oilKg).toLocaleString()} KG`,
+          `對應落筒：${Number(item.doffCount || 0).toLocaleString()} 筆`
+        ];
+
+    ctx.font = '11px Inter, sans-serif';
+    let maxW = 0;
+    lines.forEach(l => { const mw = ctx.measureText(l).width; if (mw > maxW) maxW = mw; });
+    const boxW = maxW + 20;
+    const boxH = lines.length * 18 + 12;
+    let bx = hx + 12;
+    if (bx + boxW > w - padRight) bx = hx - boxW - 12;
+    const by = Math.max(padTop + 6, Math.min(hy - boxH / 2, padTop + plotH - boxH - 4));
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(bx, by, boxW, boxH, 6) : ctx.rect(bx, by, boxW, boxH);
+    ctx.fill();
+    lines.forEach((l, idx) => {
+      ctx.fillStyle = idx === 0 ? '#f8fafc' : (idx === 1 ? (isFore ? '#d8b4fe' : '#67e8f9') : '#cbd5e1');
+      ctx.textAlign = 'left';
+      ctx.fillText(l, bx + 10, by + 18 + idx * 18);
+    });
+    ctx.restore();
+  }
 }
 
-// 懸停互動卡片邏輯 (Tooltip)
-function bindForecastChartHover(canvas, hist, fore, getX, getY, padLeft, padRight, chartW) {
-  if (canvas._hasHoverBound) return;
-  canvas._hasHoverBound = true;
+// 綁定預測畫布滑鼠互動
+(function bindForecastCanvasHover() {
+  document.addEventListener('DOMContentLoaded', () => {
+    const canvas = document.getElementById('forecastCanvas');
+    if (!canvas) return;
+    canvas.addEventListener('mousemove', (e) => {
+      const curOil = cachedForecastData?.oils?.[selectedForecastOil];
+      if (!curOil) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const padLeft = 68, padRight = 28;
+      const plotW = canvas.clientWidth - padLeft - padRight;
+      const histLen = curOil.history.length;
+      const foreLen = curOil.forecast.length;
+      const histW = plotW * 0.72;
+      const foreW = plotW * 0.28;
 
-  const container = canvas.parentElement;
-  let tooltip = document.getElementById('forecast-chart-tooltip');
-  if (!tooltip && container) {
-    tooltip = document.createElement('div');
-    tooltip.id = 'forecast-chart-tooltip';
-    tooltip.style.cssText = 'position:absolute; pointer-events:none; z-index:100; display:none; background:rgba(15,23,42,0.92); backdrop-filter:blur(6px); color:#fff; border:1px solid rgba(168,85,247,0.4); border-radius:8px; padding:0.6rem 0.85rem; font-size:0.8rem; box-shadow:0 8px 24px rgba(0,0,0,0.3); transition:transform 0.08s ease-out; max-width:240px;';
-    container.appendChild(tooltip);
-  }
-
-  const handlePointerMove = (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-
-    const totalPoints = hist.length + fore.length;
-    let closestIdx = -1;
-    let minDiff = Infinity;
-
-    for (let i = 0; i < totalPoints; i++) {
-      const px = getX(i);
-      const diff = Math.abs(mouseX - px);
-      if (diff < minDiff) {
-        minDiff = diff;
-        closestIdx = i;
+      if (mx < padLeft || mx > padLeft + plotW) {
+        if (forecastHoverIndex !== null) { forecastHoverIndex = null; renderActiveForecastChart(null); }
+        return;
       }
-    }
-
-    if (closestIdx !== -1 && minDiff < 45) {
-      const isFore = closestIdx >= hist.length;
-      let title = '';
-      let bodyHtml = '';
-
-      if (isFore) {
-        const item = fore[closestIdx - hist.length];
-        title = `🔮 ${item.month} (AI 預測)`;
-        bodyHtml = `
-          <div style="margin-top:0.35rem; line-height:1.5;">
-            <div><strong>預測產能：</strong> <span style="color:#c084fc; font-weight:700;">${Number(item.predictedTon).toLocaleString()} T</span></div>
-            <div style="font-size:0.75rem; color:#94a3b8;">95% 信賴：${Number(item.lowerBoundTon).toLocaleString()} ~ ${Number(item.upperBoundTon).toLocaleString()} T</div>
-            <div style="margin-top:0.25rem;"><strong>油劑需求：</strong> <span style="color:#f59e0b; font-weight:700;">${Number(item.predictedOilKg).toLocaleString()} KG</span></div>
-            <div><strong>鐵砂需求：</strong> <span style="color:#06b6d4; font-weight:600;">${Number(item.predictedSandKg).toLocaleString()} KG</span></div>
-            <div style="margin-top:0.25rem; font-size:0.75rem; color:#e2e8f0; background:rgba(168,85,247,0.25); padding:2px 6px; border-radius:4px;">
-              🏷️ ${item.seasonTag}
-            </div>
-            <div style="margin-top:0.35rem; font-weight:700; color:#a855f7;">動態 ROP: ${Number(item.dynamicRopOil).toLocaleString()} KG</div>
-          </div>
-        `;
+      let idx = 0;
+      if (mx <= padLeft + histW) {
+        idx = Math.round(((mx - padLeft) / histW) * (histLen - 1));
       } else {
-        const item = hist[closestIdx];
-        title = `📊 ${item.month} (實績落筒)`;
-        bodyHtml = `
-          <div style="margin-top:0.35rem; line-height:1.5;">
-            <div><strong>實績產能：</strong> <span style="color:#06b6d4; font-weight:700;">${Number(item.weightTon).toLocaleString()} T</span></div>
-            <div><strong>落筒筆數：</strong> ${Number(item.doffCount).toLocaleString()} 筆</div>
-            <div><strong>純油耗用：</strong> 約 ${Math.round(item.weightTon * 1.62).toLocaleString()} KG</div>
-          </div>
-        `;
+        const fStep = Math.round(((mx - padLeft - histW) / foreW) * foreLen);
+        idx = Math.min(histLen + foreLen - 1, histLen + Math.max(1, fStep) - 1);
       }
-
-      if (tooltip) {
-        tooltip.innerHTML = `<div style="font-weight:700; border-bottom:1px solid rgba(255,255,255,0.15); padding-bottom:0.25rem;">${title}</div>${bodyHtml}`;
-        tooltip.style.display = 'block';
-
-        let leftPos = mouseX + 16;
-        if (leftPos + 220 > rect.width) {
-          leftPos = mouseX - 230;
-        }
-        let topPos = mouseY - 40;
-        if (topPos < 10) topPos = 10;
-        tooltip.style.left = leftPos + 'px';
-        tooltip.style.top = topPos + 'px';
+      if (idx !== forecastHoverIndex) {
+        forecastHoverIndex = idx;
+        renderActiveForecastChart(idx);
       }
-
-      // 重繪加亮準星
-      renderForecastChart(hist, fore, closestIdx);
-    } else {
-      if (tooltip) tooltip.style.display = 'none';
-      renderForecastChart(hist, fore, null);
-    }
-  };
-
-  canvas.addEventListener('mousemove', handlePointerMove);
-  canvas.addEventListener('mouseleave', () => {
-    if (tooltip) tooltip.style.display = 'none';
-    renderForecastChart(hist, fore, null);
+    });
+    canvas.addEventListener('mouseleave', () => {
+      if (forecastHoverIndex !== null) {
+        forecastHoverIndex = null;
+        renderActiveForecastChart(null);
+      }
+    });
   });
-}
+})();
 
-// 4. 匯出 5 年大數據與 AI 預測 CSV 報表
 function exportForecastCSV() {
-  const data = cachedForecastData || DEFAULT_5YEARS_DATA;
-  if (!data || !Array.isArray(data.forecast)) {
-    showToast('⚠️ 尚未載入預測數據，請稍候重試', 'warning');
-    return;
-  }
+  const data = cachedForecastData || buildDefaultPerOilData();
+  const rows = [['【化纖紡絲助劑 - 5大現役油種淡旺季與未來6個月需求預測總表】']];
+  rows.push(['油種代號', '配油濃度(%)', '種類', '預測月份', '預測原油需求(KG)', '95%下界(KG)', '95%上界(KG)', '折合乳化油水液(KG)', '季節指數', '淡旺季判定', '動態安全庫存SS(KG)', '動態再訂購點ROP(KG)']);
 
-  const rows = [];
-  rows.push(['【化纖智慧庫存系統 - 5年大數據與AI產能及助劑預測綜合報表】']);
-  rows.push(['產出時間', new Date().toLocaleString()]);
-  rows.push(['數據來源', data.dataSource || 'MS SQL dbo.V_DoffList_5Years']);
-  rows.push(['歷史總落筒筆數', data.summary?.totalDoffCount || 1918494]);
-  rows.push(['歷史全廠總產能(公噸)', data.summary?.totalCapacityTon || 72847]);
-  rows.push(['歷史總消耗油劑(KG)', data.summary?.totalOilConsumedKg || 118013]);
-  rows.push([]);
-  rows.push([
-    '預測月份',
-    'AI預測產能(公噸)',
-    '95%信賴區間下限(公噸)',
-    '95%信賴區間上限(公噸)',
-    '換算油劑需求(KG)',
-    '換算鐵砂需求(KG)',
-    '季節特性標籤',
-    '動態安全庫存SS(KG)',
-    '動態再訂購點ROP(KG)'
-  ]);
-
-  data.forecast.forEach(f => {
-    rows.push([
-      f.month,
-      f.predictedTon,
-      f.lowerBoundTon,
-      f.upperBoundTon,
-      f.predictedOilKg,
-      f.predictedSandKg,
-      f.seasonTag,
-      f.dynamicSafetyStockOil,
-      f.dynamicRopOil
-    ]);
+  FORECAST_OIL_ORDER.forEach(code => {
+    const o = data.oils[code];
+    if (!o || !Array.isArray(o.forecast)) return;
+    o.forecast.forEach(f => {
+      rows.push([
+        code,
+        `${o.concPct}%`,
+        '紡絲助劑',
+        f.month,
+        f.predictedOilKg,
+        f.lowerOilKg,
+        f.upperOilKg,
+        f.emulsionKg,
+        f.seasonFactor,
+        f.seasonTag,
+        f.dynamicSS,
+        f.dynamicROP
+      ]);
+    });
   });
 
-  const csvString = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  const blob = new Blob(['\uFEFF' + csvString], { type: 'text/csv;charset=utf-8;' });
+  const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `化纖紡絲_5年大數據與AI產能助劑預測報表_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `各油種淡旺季與耗量AI預測報表_${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-
-  showToast('📥 5 年 AI 預測數據報表已成功匯出 CSV！', 'success');
+  showToast('📥 5 大油種淡旺季與未來 6 個月預測報表已匯出 CSV！', 'success');
 }
 
-// 視窗大小改變時重繪圖表
-window.addEventListener('resize', () => {
-  if (currentMainTab === 'forecast' && cachedForecastData) {
-    renderForecastChart(cachedForecastData.history, cachedForecastData.forecast);
-  }
-});
-
-// 全域導出函數
 if (typeof window !== 'undefined') {
   window.load5YearsForecastData = load5YearsForecastData;
+  window.selectForecastOil = selectForecastOil;
   window.exportForecastCSV = exportForecastCSV;
   window.renderForecastChart = renderForecastChart;
+  window.renderActiveForecastChart = renderActiveForecastChart;
 }

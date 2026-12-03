@@ -80,6 +80,16 @@ class Database {
           updated_at TIMESTAMPTZ DEFAULT NOW()
         );
 
+        CREATE TABLE IF NOT EXISTS oil_monthly_summary (
+          oil_code VARCHAR(50) NOT NULL,
+          month VARCHAR(20) NOT NULL,
+          doff_count INTEGER NOT NULL,
+          weight_ton DOUBLE PRECISION NOT NULL,
+          oil_kg DOUBLE PRECISION NOT NULL,
+          updated_at TIMESTAMPTZ DEFAULT NOW(),
+          PRIMARY KEY (oil_code, month)
+        );
+
         CREATE TABLE IF NOT EXISTS daily_oil_consumptions (
           id SERIAL PRIMARY KEY,
           oil_type VARCHAR(100),
@@ -162,12 +172,11 @@ class Database {
       const matRes = await this.pgPool.query('SELECT COUNT(*)::int AS count FROM materials');
       if ((matRes.rows[0]?.count || 0) === 0) {
         const seeds = [
-          ['B-1823', '紡絲油劑 B-1823', '紡絲助劑', '200KG/桶', 'B2605-A1', '2026-11-20', 'A-01-01', 1800.0, 400.0, 5, 'KG', 162.57],
-          ['P-1213', '紡絲油劑 P-1213', '紡絲助劑', '200KG/桶', 'P2605-C2', '2026-12-15', 'A-01-02', 2200.0, 500.0, 5, 'KG', 232.22],
-          ['T-1206', '紡絲油劑 T-1206', '紡絲助劑', '200KG/桶', 'T2604-B3', '2026-10-30', 'A-02-01', 2400.0, 600.0, 5, 'KG', 393.98],
-          ['T-2227', '紡絲油劑 T-2227', '紡絲助劑', '200KG/桶', 'T2605-D1', '2026-11-10', 'A-02-02', 3000.0, 700.0, 4, 'KG', 358.59],
-          ['T2227+YT5355', '特種油劑 T2227+YT5355', '紡絲助劑', '200KG/桶', 'TY2605-S1', '2026-09-25', 'A-03-01', 650.0, 200.0, 7, 'KG', 48.42],
-          ['XF-5010+T-2124', '特種油劑 XF-5010+T-2124', '紡絲助劑', '200KG/桶', 'XF2604-C', '2026-10-05', 'A-03-02', 500.0, 150.0, 7, 'KG', 42.51],
+          ['B-1823', '紡絲助劑 B-1823', '紡絲助劑', '200KG/桶', 'B2605-A1', '2026-11-20', 'A-01-01', 1800.0, 400.0, 5, 'KG', 162.57],
+          ['P-1213', '紡絲助劑 P-1213', '紡絲助劑', '200KG/桶', 'P2605-C2', '2026-12-15', 'A-01-02', 2200.0, 500.0, 5, 'KG', 232.22],
+          ['T-1206', '紡絲助劑 T-1206', '紡絲助劑', '200KG/桶', 'T2604-B3', '2026-10-30', 'A-02-01', 2400.0, 600.0, 5, 'KG', 393.98],
+          ['T-2227', '紡絲助劑 T-2227', '紡絲助劑', '200KG/桶', 'T2605-D1', '2026-11-10', 'A-02-02', 3000.0, 700.0, 4, 'KG', 358.59],
+          ['XF-5010', '紡絲助劑 XF-5010', '紡絲助劑', '200KG/桶', 'XF2604-C', '2026-10-05', 'A-03-02', 500.0, 150.0, 7, 'KG', 23.62],
           ['25/50', '粗砂', '鐵砂耗材', '下層支撐導流 (目數 25/50)', 'SAND-C2601', '2028-12-31', 'S-01-01', 1500.0, 300.0, 7, 'KG', 52.0],
           ['140/200', '細砂', '鐵砂耗材', '上層高精過濾 (目數 140/200)', 'SAND-F2601', '2028-12-31', 'S-01-02', 800.0, 150.0, 10, 'KG', 18.0]
         ];
@@ -181,7 +190,7 @@ class Database {
       }
 
       // 若 daily_oil_consumptions 為空，植入預設 14 筆實績
-      const oilRes = await this.pgPool.query('SELECT COUNT(*)::int AS count FROM daily_oil_consumptions');
+      const oilRes = await this.pgPool.query("SELECT COUNT(*)::int AS count FROM daily_oil_consumptions WHERE oil_type NOT LIKE '%YT5355%'");
       if ((oilRes.rows[0]?.count || 0) === 0) {
         const oils = [
           ['B-1823', '011', '2026-05-19', '2026-05-21', 1354.752, 162.5696],
@@ -196,8 +205,7 @@ class Database {
           ['T-2227', '012', '2026-05-20', '2026-05-21', 850.176, 68.0143],
           ['T-2227', '013', '2026-05-19', '2026-05-21', 172.8, 15.2064],
           ['T-2227', '014', '2026-05-19', '2026-05-21', 538.6752, 43.0934],
-          ['T2227+YT5355', '004', '2026-05-19', '2026-05-21', 403.5135, 48.4211],
-          ['XF-5010+T-2124', '013', '2026-05-19', '2026-05-21', 354.24, 42.509]
+          ['XF-5010', '013', '2026-05-19', '2026-05-21', 354.24, 70.848]
         ];
         for (const o of oils) {
           await this.pgPool.query(
@@ -330,12 +338,11 @@ class Database {
           const count = matCountRes.recordset[0]?.count || 0;
           if (count === 0) {
             const seeds = [
-              ['B-1823', '紡絲油劑 B-1823', '紡絲助劑', '200KG/桶', 'B2605-A1', '2026-11-20', 'A-01-01', 1800.0, 400.0, 5, 'KG', 162.57],
-              ['P-1213', '紡絲油劑 P-1213', '紡絲助劑', '200KG/桶', 'P2605-C2', '2026-12-15', 'A-01-02', 2200.0, 500.0, 5, 'KG', 232.22],
-              ['T-1206', '紡絲油劑 T-1206', '紡絲助劑', '200KG/桶', 'T2604-B3', '2026-10-30', 'A-02-01', 2400.0, 600.0, 5, 'KG', 393.98],
-              ['T-2227', '紡絲油劑 T-2227', '紡絲助劑', '200KG/桶', 'T2605-D1', '2026-11-10', 'A-02-02', 3000.0, 700.0, 4, 'KG', 358.59],
-              ['T2227+YT5355', '特種油劑 T2227+YT5355', '紡絲助劑', '200KG/桶', 'TY2605-S1', '2026-09-25', 'A-03-01', 650.0, 200.0, 7, 'KG', 48.42],
-              ['XF-5010+T-2124', '特種油劑 XF-5010+T-2124', '紡絲助劑', '200KG/桶', 'XF2604-C', '2026-10-05', 'A-03-02', 500.0, 150.0, 7, 'KG', 42.51],
+              ['B-1823', '紡絲助劑 B-1823', '紡絲助劑', '200KG/桶', 'B2605-A1', '2026-11-20', 'A-01-01', 1800.0, 400.0, 5, 'KG', 162.57],
+              ['P-1213', '紡絲助劑 P-1213', '紡絲助劑', '200KG/桶', 'P2605-C2', '2026-12-15', 'A-01-02', 2200.0, 500.0, 5, 'KG', 232.22],
+              ['T-1206', '紡絲助劑 T-1206', '紡絲助劑', '200KG/桶', 'T2604-B3', '2026-10-30', 'A-02-01', 2400.0, 600.0, 5, 'KG', 393.98],
+              ['T-2227', '紡絲助劑 T-2227', '紡絲助劑', '200KG/桶', 'T2605-D1', '2026-11-10', 'A-02-02', 3000.0, 700.0, 4, 'KG', 358.59],
+              ['XF-5010', '紡絲助劑 XF-5010', '紡絲助劑', '200KG/桶', 'XF2604-C', '2026-10-05', 'A-03-02', 500.0, 150.0, 7, 'KG', 23.62],
               ['25/50', '粗砂', '鐵砂耗材', '下層支撐導流 (目數 25/50)', 'SAND-C2601', '2028-12-31', 'S-01-01', 1500.0, 300.0, 7, 'KG', 52.0],
               ['140/200', '細砂', '鐵砂耗材', '上層高精過濾 (目數 140/200)', 'SAND-F2601', '2028-12-31', 'S-01-02', 800.0, 150.0, 10, 'KG', 18.0]
             ];
@@ -394,8 +401,7 @@ class Database {
                 ['T-2227', '012', '2026-05-20', '2026-05-21', 850.176, 68.0143],
                 ['T-2227', '013', '2026-05-19', '2026-05-21', 172.8, 15.2064],
                 ['T-2227', '014', '2026-05-19', '2026-05-21', 538.6752, 43.0934],
-                ['T2227+YT5355', '004', '2026-05-19', '2026-05-21', 403.5135, 48.4211],
-                ['XF-5010+T-2124', '013', '2026-05-19', '2026-05-21', 354.24, 42.509]
+                ['XF-5010', '013', '2026-05-19', '2026-05-21', 354.24, 70.848]
               ];
               for (const o of oilSeeds) {
                 const req = this.pool.request();
@@ -522,8 +528,7 @@ class Database {
           { oil_type: 'T-2227', machine_no: '012', start_date: '2026-05-20', end_date: '2026-05-21', emulsion: 850.176, neat: 68.0143 },
           { oil_type: 'T-2227', machine_no: '013', start_date: '2026-05-19', end_date: '2026-05-21', emulsion: 172.8, neat: 15.2064 },
           { oil_type: 'T-2227', machine_no: '014', start_date: '2026-05-19', end_date: '2026-05-21', emulsion: 538.6752, neat: 43.0934 },
-          { oil_type: 'T2227+YT5355', machine_no: '004', start_date: '2026-05-19', end_date: '2026-05-21', emulsion: 403.5135, neat: 48.4211 },
-          { oil_type: 'XF-5010+T-2124', machine_no: '013', start_date: '2026-05-19', end_date: '2026-05-21', emulsion: 354.24, neat: 42.509 }
+          { oil_type: 'XF-5010', machine_no: '013', start_date: '2026-05-19', end_date: '2026-05-21', emulsion: 354.24, neat: 70.848 }
         ];
         for (const item of initialOils) {
           await runAsync(
@@ -558,12 +563,11 @@ class Database {
         console.log('🌱 正在初始化紡絲助劑與鐵砂規格主檔...');
         const initialMaterials = [
           // 紡絲助劑
-          { code: 'B-1823', name: '紡絲油劑 B-1823', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'B2605-A1', expire_date: '2026-11-20', location: 'A-01-01', stock: 1800.0, ss: 400.0, lt: 5, unit: 'KG', d: 162.57 },
-          { code: 'P-1213', name: '紡絲油劑 P-1213', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'P2605-C2', expire_date: '2026-12-15', location: 'A-01-02', stock: 2200.0, ss: 500.0, lt: 5, unit: 'KG', d: 232.22 },
-          { code: 'T-1206', name: '紡絲油劑 T-1206', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'T2604-B3', expire_date: '2026-10-30', location: 'A-02-01', stock: 2400.0, ss: 600.0, lt: 5, unit: 'KG', d: 393.98 },
-          { code: 'T-2227', name: '紡絲油劑 T-2227', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'T2605-D1', expire_date: '2026-11-10', location: 'A-02-02', stock: 3000.0, ss: 700.0, lt: 4, unit: 'KG', d: 359.59 },
-          { code: 'T2227+YT5355', name: '複合油劑 T2227+YT5355', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'TY2603-A', expire_date: '2026-09-25', location: 'A-03-01', stock: 550.0, ss: 150.0, lt: 7, unit: 'KG', d: 48.42 },
-          { code: 'XF-5010+T-2124', name: '複合油劑 XF-5010+T-2124', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'XT2604-C', expire_date: '2026-10-05', location: 'A-03-02', stock: 500.0, ss: 150.0, lt: 7, unit: 'KG', d: 42.51 },
+          { code: 'B-1823', name: '紡絲助劑 B-1823', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'B2605-A1', expire_date: '2026-11-20', location: 'A-01-01', stock: 1800.0, ss: 400.0, lt: 5, unit: 'KG', d: 162.57 },
+          { code: 'P-1213', name: '紡絲助劑 P-1213', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'P2605-C2', expire_date: '2026-12-15', location: 'A-01-02', stock: 2200.0, ss: 500.0, lt: 5, unit: 'KG', d: 232.22 },
+          { code: 'T-1206', name: '紡絲助劑 T-1206', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'T2604-B3', expire_date: '2026-10-30', location: 'A-02-01', stock: 2400.0, ss: 600.0, lt: 5, unit: 'KG', d: 393.98 },
+          { code: 'T-2227', name: '紡絲助劑 T-2227', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'T2605-D1', expire_date: '2026-11-10', location: 'A-02-02', stock: 3000.0, ss: 700.0, lt: 4, unit: 'KG', d: 359.59 },
+          { code: 'XF-5010', name: '紡絲助劑 XF-5010', category: '紡絲助劑', spec: '200KG/桶', batch_no: 'XT2604-C', expire_date: '2026-10-05', location: 'A-03-02', stock: 500.0, ss: 150.0, lt: 7, unit: 'KG', d: 23.62 },
           // 鐵砂耗材
           { code: '25/50', name: '粗砂', category: '鐵砂耗材', spec: '下層支撐導流 (目數 25/50)', batch_no: 'SAND-C2601', expire_date: '2028-12-31', location: 'S-01-01', stock: 1500.0, ss: 300.0, lt: 7, unit: 'KG', d: 52.0 },
           { code: '140/200', name: '細砂', category: '鐵砂耗材', spec: '上層高精過濾 (目數 140/200)', batch_no: 'SAND-F2601', expire_date: '2028-12-31', location: 'S-01-02', stock: 800.0, ss: 150.0, lt: 10, unit: 'KG', d: 18.0 }
@@ -632,7 +636,7 @@ class Database {
       `);
       const notesCount = await getAsync('SELECT COUNT(*) as count FROM notes');
       if (!notesCount || notesCount.count === 0) {
-        await runAsync(`INSERT INTO notes (user_id, title, content, is_secret) VALUES (1, '標準作業SOP', '紡絲油劑與鐵砂更換定期檢驗標準SOP', 0)`);
+        await runAsync(`INSERT INTO notes (user_id, title, content, is_secret) VALUES (1, '標準作業SOP', '紡絲助劑與鐵砂更換定期檢驗標準SOP', 0)`);
         await runAsync(`INSERT INTO notes (user_id, title, content, is_secret) VALUES (1, '機密配方', '機密配方資料：YT5355 與 XF-5010 比例極限管制', 1)`);
       }
 
@@ -797,10 +801,10 @@ class Database {
     try {
       if (this.type === 'mssql' && this.pool) {
         try {
-          const oilRes = await this.pool.request().query('SELECT COUNT(*) as count FROM dbo.ConsumptionSummary_Table');
+          const oilRes = await this.pool.request().query("SELECT COUNT(*) as count FROM dbo.ConsumptionSummary_Table WHERE ISNULL(CAST([油劑種類] AS NVARCHAR(100)), '') NOT LIKE '%YT5355%'");
           oilRecordsCount = oilRes.recordset[0]?.count || 0;
         } catch (_) {
-          oilRecordsCount = 14;
+          oilRecordsCount = 13;
         }
 
         try {
@@ -812,12 +816,12 @@ class Database {
 
         try {
           const matRes = await this.pool.request().query('SELECT COUNT(*) as count FROM materials');
-          materialsCount = matRes.recordset[0]?.count || 8;
+          materialsCount = matRes.recordset[0]?.count || 7;
         } catch (_) {
-          materialsCount = 8;
+          materialsCount = 7;
         }
       } else if (this.type === 'postgres' && this.pgPool) {
-        const oilRes = await this.pgPool.query('SELECT COUNT(*)::int AS count FROM daily_oil_consumptions');
+        const oilRes = await this.pgPool.query("SELECT COUNT(*)::int AS count FROM daily_oil_consumptions WHERE oil_type NOT LIKE '%YT5355%'");
         oilRecordsCount = oilRes.rows[0]?.count || 0;
 
         const sandRes = await this.pgPool.query('SELECT COUNT(*)::int AS count FROM sand_change_records');
@@ -826,7 +830,7 @@ class Database {
         const matRes = await this.pgPool.query('SELECT COUNT(*)::int AS count FROM materials');
         materialsCount = matRes.rows[0]?.count || 0;
       } else {
-        const oilRes = await this.get('SELECT COUNT(*) as count FROM daily_oil_consumptions');
+        const oilRes = await this.get("SELECT COUNT(*) as count FROM daily_oil_consumptions WHERE oil_type NOT LIKE '%YT5355%'");
         oilRecordsCount = oilRes?.count || 0;
 
         const sandRes = await this.get('SELECT COUNT(*) as count FROM sand_change_records');

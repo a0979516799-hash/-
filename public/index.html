@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>紡絲助劑與鐵砂庫存智能管理系統 | BarmagSqlQC</title>
-  <meta name="description" content="紡絲油劑與組件鐵砂消耗量、再訂購點(ROP)計算、每日扣除模擬與採購請購簽核系統">
+  <meta name="description" content="紡絲助劑與組件鐵砂消耗量、再訂購點(ROP)計算、每日扣除模擬與採購請購簽核系統">
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,13 +49,13 @@
       <!-- 核心模組切換頁籤按鈕 (油劑 / 鐵砂) -->
       <div style="display: flex; gap: 0.5rem; align-items: center;">
         <button type="button" class="nav-tab-btn active" id="tab-btn-oil" onclick="switchMainTab('oil')">
-          🛢️ 紡絲油劑監控
+          🛢️ 紡絲助劑監控
         </button>
         <button type="button" class="nav-tab-btn" id="tab-btn-sand" onclick="switchMainTab('sand')">
           🏔️ 鐵砂耗材監控
         </button>
         <button type="button" class="nav-tab-btn" id="tab-btn-forecast" onclick="switchMainTab('forecast')" title="檢視 5 年 191 萬筆落筒歷史與未來 AI 智慧預測">
-          🤖 大數據與 AI 預測
+          🤖 各油種淡旺季 AI 預測
         </button>
       </div>
     </div>
@@ -122,7 +122,7 @@
   <main class="container">
 
     <!-- ======================================================== -->
-    <!-- 模組一：紡絲油劑監控檢視區 (#oil-view)                   -->
+    <!-- 模組一：紡絲助劑監控檢視區 (#oil-view)                   -->
     <!-- ======================================================== -->
     <div id="oil-view">
       <!-- 頁面標題與開機稼動率控制列 -->
@@ -130,7 +130,7 @@
         style="margin-bottom: 0.85rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div>
           <h1 style="font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.2rem;">
-            紡絲油劑庫存與再訂購點 (ROP) 監控系統
+            紡絲助劑庫存與再訂購點 (ROP) 監控系統
           </h1>
 
         </div>
@@ -177,7 +177,7 @@
         </div>
       </section>
 
-      <!-- 核心一：6 大油種 ROP 庫存監控與每日扣除控制列 -->
+      <!-- 核心一：5 大油種 ROP 庫存監控與每日扣除控制列 -->
       <section class="rop-monitor-section" id="oil-rop-section">
         <div
           style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.75rem;">
@@ -205,7 +205,7 @@
           </div>
         </div>
 
-        <!-- 6 大油種 ROP 參數設定卡片網格 -->
+        <!-- 5 大油種 ROP 參數設定卡片網格 -->
         <div id="rop-cards-grid"
           style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.25rem;">
           <!-- 由 JavaScript 動態繪製 -->
@@ -238,8 +238,7 @@
                 <option value="P-1213">P-1213</option>
                 <option value="T-1206" selected>T-1206</option>
                 <option value="T-2227">T-2227</option>
-                <option value="T2227+YT5355">T2227+YT5355</option>
-                <option value="XF-5010+T-2124">XF-5010+T-2124</option>
+                <option value="XF-5010">XF-5010</option>
               </select>
             </div>
           </div>
@@ -263,7 +262,7 @@
         </div>
       </section>
 
-      <!-- 14 筆真實機台耗量明細表格 -->
+      <!-- 13 筆現役機台耗量明細表格 -->
       <div
         style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
@@ -276,8 +275,7 @@
               <option value="P-1213">P-1213</option>
               <option value="T-1206">T-1206</option>
               <option value="T-2227">T-2227</option>
-              <option value="T2227+YT5355">T2227+YT5355</option>
-              <option value="XF-5010+T-2124">XF-5010+T-2124</option>
+              <option value="XF-5010">XF-5010</option>
             </select>
           </div>
 
@@ -298,7 +296,7 @@
           </div>
         </div>
 
-        <span id="filtered-count" style="font-size: 0.88rem; color: var(--text-muted);">顯示中：14 筆資料</span>
+        <span id="filtered-count" style="font-size: 0.88rem; color: var(--text-muted);">顯示中：13 筆資料</span>
       </div>
 
       <!-- 核心資料表格 -->
@@ -315,7 +313,7 @@
               <th style="text-align: right; color: var(--accent-cyan);">⭐ 每日原油耗量 (KG/天)</th>
               <th style="text-align: right;">該油種_原油總耗量 (KG)</th>
               <th style="text-align: right;">該油種_油水總耗量 (KG)</th>
-              <th style="text-align: center;">乳化配比濃度 (%)</th>
+              <th style="text-align: center;">配油濃度 (%)</th>
             </tr>
           </thead>
           <tbody id="table-body"></tbody>
@@ -550,181 +548,170 @@
     <!-- 模組三：5 年大數據與 AI 智慧產能預測戰情室 (#forecast-view) -->
     <!-- ======================================================== -->
     <div id="forecast-view" style="display: none;">
-      <!-- 頂部標題區 -->
+      <!-- 頂部標題區 (與前兩分頁統一 h1 1.85rem 800 字重) -->
       <section class="section-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.85rem;">
         <div>
           <h1 style="font-size: 1.85rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.2rem; display: flex; align-items: center; gap: 0.5rem;">
-            <span>🤖</span> 大數據與 AI 產能預測戰情室
+            <span>🤖</span> 各油種淡旺季與耗量 AI 預測戰情室
           </h1>
         </div>
         <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
-          <span id="forecast-datasource-pill" style="font-size:0.78rem; padding:0.25rem 0.6rem; border-radius:999px; background:rgba(16,185,129,0.15); color:var(--success); font-weight:600; border:1px solid rgba(16,185,129,0.3);">
-            🟢 191 萬筆落筒大數據
+          <span id="forecast-datasource-pill" style="font-size:0.78rem; padding:0.25rem 0.65rem; border-radius:999px; background:rgba(16,185,129,0.15); color:var(--success); font-weight:600; border:1px solid rgba(16,185,129,0.3);">
+            🟢 各油種 5 年歷史實績已載入
           </span>
           <button type="button" class="btn btn-secondary btn-sm" onclick="load5YearsForecastData(true)">
             🔄 重新計算預測
           </button>
           <button type="button" class="btn btn-primary btn-sm" onclick="exportForecastCSV()" style="background: var(--accent-gradient);">
-            📥 匯出預測表 (CSV)
+            📥 匯出各油種預測表 (CSV)
           </button>
         </div>
       </section>
 
-      <!-- 四張大數據核心指標卡 -->
-      <section class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
-        <div class="stat-card">
-          <div class="stat-header">
-            <span class="stat-title">歷史總落筒筆數</span>
-            <span class="stat-icon" style="background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan);">📊</span>
-          </div>
-          <div class="stat-value" id="forecast-total-doff" style="color: var(--accent-cyan);">1,918,494 <span style="font-size: 1rem; font-weight: 500;">筆</span></div>
-          <div class="stat-desc">覆蓋 2021～至今 60 個月完整歷程</div>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-header">
-            <span class="stat-title">歷史全廠總產能</span>
-            <span class="stat-icon" style="background: rgba(16, 185, 129, 0.15); color: var(--success);">🏭</span>
-          </div>
-          <div class="stat-value" id="forecast-total-ton" style="color: var(--success);">72,847 <span style="font-size: 1rem; font-weight: 500;">公噸</span></div>
-          <div class="stat-desc" id="forecast-total-kg">約 72,847,423 KG 總絲重</div>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-header">
-            <span class="stat-title">歷史累計耗用油劑</span>
-            <span class="stat-icon" style="background: rgba(245, 158, 11, 0.15); color: var(--accent-amber);">🛢️</span>
-          </div>
-          <div class="stat-value" id="forecast-total-oil-kg" style="color: var(--accent-amber);">118,013 <span style="font-size: 1rem; font-weight: 500;">KG</span></div>
-          <div class="stat-desc">單耗基準約 1.62 KG/Ton (上油率 1.2%)</div>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-header">
-            <span class="stat-title">AI 預測演算法模型</span>
-            <span class="stat-icon" style="background: rgba(168, 85, 247, 0.15); color: #a855f7;">🧠</span>
-          </div>
-          <div class="stat-value" style="color: #a855f7; font-size: 1.35rem;">Holt-Winters</div>
-          <div class="stat-desc">乘法季節性 + 趨勢分解預測 (95% CI)</div>
+      <!-- 5 大現役油種切換導覽列 (點擊立即切換下方曲線與採購決策表) -->
+      <section style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; padding: 0.65rem 0.9rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+        <span style="font-size: 0.84rem; font-weight: 700; color: var(--text-muted); margin-right: 0.25rem;">🎯 選擇檢視油種：</span>
+        <div id="forecast-oil-tabs" style="display: flex; gap: 0.5rem; flex-wrap: wrap; flex: 1;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="selectForecastOil('T-2227')">🛢️ T-2227 (8%)</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('B-1823')">🛢️ B-1823 (12%)</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('T-1206')">🛢️ T-1206 (15%)</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('P-1213')">🛢️ P-1213 (15%)</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('XF-5010')">🛢️ XF-5010 (20%)</button>
         </div>
       </section>
 
-      <!-- 趨勢圖表區塊 (Canvas) -->
-      <section class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+      <!-- 當前所選油種 4 大核心指標卡 -->
+      <section class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.15rem;">
+        <div class="stat-card">
+          <div class="stat-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="stat-title">當前分析油種與濃度</span>
+            <span class="stat-icon" style="background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan);">🛢️</span>
+          </div>
+          <div class="stat-value" id="fc-card-oil-code" style="color: var(--accent-cyan); font-size: 1.55rem;">T-2227 <span style="font-size:0.95rem; font-weight:600;">(8%)</span></div>
+          <div class="stat-desc" id="fc-card-oil-desc">紡絲助劑 · 累計落筒 635,944 筆</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="stat-title">🔥 AI 歷史識出旺季月份</span>
+            <span class="stat-icon" style="background: rgba(239, 68, 68, 0.15); color: #ef4444;">🔥</span>
+          </div>
+          <div class="stat-value" id="fc-card-peak-months" style="color: #ef4444; font-size: 1.3rem;">7～12月</div>
+          <div class="stat-desc" id="fc-card-peak-desc">旺季建議提前拉高安全庫存防斷料</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="stat-title">❄️ AI 歷史識出淡季月份</span>
+            <span class="stat-icon" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">❄️</span>
+          </div>
+          <div class="stat-value" id="fc-card-low-months" style="color: #06b6d4; font-size: 1.3rem;">1～5月</div>
+          <div class="stat-desc" id="fc-card-low-desc">淡季自動調降備貨水位防呆滯</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-header" style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="stat-title">次月 AI 預測原油需求</span>
+            <span class="stat-icon" style="background: rgba(168, 85, 247, 0.15); color: #a855f7;">🧠</span>
+          </div>
+          <div class="stat-value" id="fc-card-next-kg" style="color: #a855f7; font-size: 1.55rem;">3,850 <span style="font-size: 0.95rem; font-weight: 500;">KG</span></div>
+          <div class="stat-desc" id="fc-card-next-rop">建議動態再訂購點 ROP：815 KG</div>
+        </div>
+      </section>
+
+      <!-- 全廠 5 大油種 1~12 月使用量色階熱力圖 -->
+      <section class="card" style="margin-bottom: 1.15rem; padding: 1.15rem 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
           <div>
-            <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
-              <span>📈</span> 2021～2026 全廠月產能實績與 AI 預測演進曲線
+            <h3 style="margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 0.45rem;">
+              <span>🗓️</span> 5 大現役油種 全年 1～12 月歷年平均使用量熱力圖
             </h3>
-            <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-muted);">
-              前 60 個月為 MS SQL 實際落筒實績（公噸），紫色區間為未來 6 個月預測曲線與 95% 信賴區間
+            <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: var(--text-muted);">
+              依 2021～2026 歷史實績統計各月平均耗油量：<strong>顏色越深代表使用量越多、顏色越淺代表使用量越少</strong>（點擊任一列可切換下方預測曲線）
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.76rem; font-weight: 600; color: var(--text-muted);">
+            <span>使用量少</span>
+            <span style="display: inline-flex; border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color);">
+              <i style="width: 18px; height: 12px; background: #eff6ff; display: inline-block;"></i>
+              <i style="width: 18px; height: 12px; background: #bfdbfe; display: inline-block;"></i>
+              <i style="width: 18px; height: 12px; background: #60a5fa; display: inline-block;"></i>
+              <i style="width: 18px; height: 12px; background: #2563eb; display: inline-block;"></i>
+              <i style="width: 18px; height: 12px; background: #1e3a8a; display: inline-block;"></i>
+            </span>
+            <span style="color: #1d4ed8; font-weight: 700;">使用量多</span>
+          </div>
+        </div>
+        <div style="width: 100%; overflow-x: auto;">
+          <table class="table" style="width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.82rem; text-align: center;">
+            <thead>
+              <tr style="background: var(--bg-inset); border-bottom: 2px solid var(--border-color); color: var(--text-muted);">
+                <th style="padding: 0.55rem 0.4rem; text-align: center; width: 11%;">油種代號</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">1月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">2月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">3月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">4月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">5月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">6月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">7月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">8月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">9月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">10月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">11月</th>
+                <th style="padding: 0.55rem 0.2rem; text-align: center;">12月</th>
+              </tr>
+            </thead>
+            <tbody id="forecast-season-matrix-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 所選油種 歷史耗油量與未來 6 個月 AI 預測曲線 -->
+      <section class="card" style="margin-bottom: 1.15rem; padding: 1.15rem 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+          <div>
+            <h3 id="forecast-chart-title" style="margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 0.5rem;">
+              <span>📈</span> 【T-2227 (濃度 8%)】歷年月耗油量實績與未來 6 個月淡旺季預測曲線
+            </h3>
+            <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: var(--text-muted);">
+              縱軸直接呈現「該油種每月原油耗用量 (KG)」，右側紫色折線（Trend）即為預測未來半年（6 個月）每月油劑使用量 (KG) 與 95% 信賴區間
             </p>
           </div>
         </div>
 
-        <div class="trend-chart-container" style="height: 320px; position: relative; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-card);">
+        <div class="trend-chart-container" style="height: 310px; position: relative; width: 100%; border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; background: var(--bg-card);">
           <canvas id="forecastCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
         </div>
 
-        <div id="forecast-insight-box" style="margin-top: 1rem; font-size: 0.82rem; color: var(--text-muted); background: var(--bg-inset); border: 1px solid var(--border-color); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border-left: 3px solid #a855f7; line-height: 1.6;">
-          <div style="font-weight: 600; color: #a855f7; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.5rem;">
-            <span>🧠 Holt-Winters 時間序列與動態 ROP 決策洞察</span>
-            <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 400;">(涵蓋 2021～2025 歷史實體落筒大數據 191 萬筆)</span>
-          </div>
-          <p style="margin: 0; line-height: 1.6;">
-            <strong>1. 產能景氣週期：</strong> 5 年大數據清楚呈現 2021 年高檔 (1.72 萬噸) ➔ 2023 年化纖產業低谷 (0.97 萬噸) ➔ 2024~2025 年強勁復甦並創歷史新高 (1.98 萬噸)。<br>
-            <strong>2. 季節性動態調控：</strong> AI 偵測到每年 7~9 月為傳統外銷備貨旺季，模型自動超前 45 天拉高再訂購點 (ROP) 至 3,450 KG，達成 100% 斷料防禦；而在 1~2 月春節淡季自動下調安全庫存，避免油劑氧化與資金積壓，預估年省呆滯庫存持有成本約 18%。
-          </p>
-        </div>
+        <div id="forecast-insight-box" style="margin-top: 0.85rem; font-size: 0.82rem; color: var(--text-muted); background: var(--bg-inset); border: 1px solid var(--border-color); padding: 0.7rem 1rem; border-radius: var(--radius-sm); border-left: 3px solid #a855f7; line-height: 1.6;"></div>
       </section>
 
-      <!-- 未來 6 個月 AI 智慧預測與動態 ROP 決策表格 -->
-      <section class="card" style="padding: 1.25rem;">
-        <div style="margin-bottom: 1rem;">
-          <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
-            <span>📋</span> 未來 6 個月 AI 產能預測、助劑需求與動態安全庫存決策表
+      <!-- 未來 6 個月 該油種需求與動態 ROP 決策表 -->
+      <section class="card" style="padding: 1.15rem 1.25rem;">
+        <div style="margin-bottom: 0.85rem;">
+          <h3 id="forecast-table-title" style="margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>📋</span> 【T-2227 (濃度 8%)】未來 6 個月原油需求預測、淡旺季與動態安全庫存決策表
           </h3>
-          <p style="margin: 0.25rem 0 0 0; font-size: 0.8rem; color: var(--text-muted);">
-            自動結合產能預測、紡絲油劑單耗、鐵砂更換週期，動態演算淡旺季最適再訂購點 (Dynamic ROP)
+          <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: var(--text-muted);">
+            直接依據該油種配油濃度與交期，自動換算未來半年每月油劑使用量 (KG)、油水總量與動態再訂購點 (ROP)
           </p>
         </div>
 
         <div style="width: 100%; overflow: visible;">
-          <table class="table" style="width: 100%; table-layout: fixed; font-size: 0.9rem; text-align: center; border-collapse: collapse;">
+          <table class="table" style="width: 100%; table-layout: fixed; font-size: 0.88rem; text-align: center; border-collapse: collapse;">
             <thead>
               <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); background: var(--bg-inset);">
-                <th style="padding: 0.7rem 0.5rem; text-align: center; width: 13%;">預測月份</th>
-                <th style="padding: 0.7rem 0.5rem; text-align: center; width: 13%;">AI預測產能 (公噸)</th>
-                <th style="padding: 0.7rem 0.5rem; text-align: center; width: 14%;">95% 信賴區間</th>
-                <th style="padding: 0.7rem 0.5rem; text-align: center; width: 12%; color: var(--accent-amber);">油劑需求 (KG)</th>
-                <th style="padding: 0.7rem 0.5rem; text-align: center; width: 12%; color: var(--accent-cyan);">鐵砂需求 (KG)</th>
-                <th style="padding: 0.7rem 0.5rem; text-align: center; width: 12%;">季節特性標籤</th>
-                <th style="padding: 0.7rem 0.5rem; text-align: center; width: 12%;">動態安全庫存 (SS)</th>
-                <th style="padding: 0.7rem 0.5rem; text-align: center; width: 12%; color: #a855f7;">動態再訂購點 (ROP)</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 12%;">預測月份</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 13%; color: var(--accent-amber);">預測原油耗量</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 15%;">95% 信賴區間</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 14%; color: var(--accent-cyan);">折合油水總量</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 10%;">季節指數</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 14%;">淡旺季判定</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 11%;">動態安全庫存</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 11%; color: #a855f7;">動態再訂購點</th>
               </tr>
             </thead>
-            <tbody id="forecast-table-tbody">
-              <tr>
-                <td style="padding: 0.65rem 0.5rem; text-align: center; font-weight: 700; color: #a855f7; font-family: monospace;">2026-01 <span style="font-size:0.65rem; background:#a855f7; color:#fff; padding:1px 5px; border-radius:3px; margin-left:4px;">次月首發</span></td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700;">1,785 公噸</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: var(--text-muted); font-size: 0.85rem;">1,695 ~ 1,875</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #f59e0b; font-weight: 700;">2,892 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #06b6d4; font-weight: 600;">146 KG</td>
-                <td style="padding: 0.65rem 0.5rem; text-align: center;"><span style="background: rgba(6,182,212,0.15); color: #06b6d4; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap;">淡季谷底 / 設備春節定檢</span></td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace;">1,600 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700; color: #a855f7;">2,980 KG</td>
-              </tr>
-              <tr>
-                <td style="padding: 0.65rem 0.5rem; text-align: center; font-weight: 700; color: #a855f7; font-family: monospace;">2026-02</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700;">1,620 公噸</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: var(--text-muted); font-size: 0.85rem;">1,530 ~ 1,710</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #f59e0b; font-weight: 700;">2,624 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #06b6d4; font-weight: 600;">133 KG</td>
-                <td style="padding: 0.65rem 0.5rem; text-align: center;"><span style="background: rgba(6,182,212,0.15); color: #06b6d4; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap;">春節淡季 / 下調安全庫存</span></td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace;">1,450 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700; color: #a855f7;">2,750 KG</td>
-              </tr>
-              <tr>
-                <td style="padding: 0.65rem 0.5rem; text-align: center; font-weight: 700; color: #a855f7; font-family: monospace;">2026-03</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700;">1,910 公噸</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: var(--text-muted); font-size: 0.85rem;">1,810 ~ 2,010</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #f59e0b; font-weight: 700;">3,094 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #06b6d4; font-weight: 600;">157 KG</td>
-                <td style="padding: 0.65rem 0.5rem; text-align: center;"><span style="background: rgba(16,185,129,0.15); color: #10b981; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap;">產能回溫 / 開工備料</span></td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace;">1,800 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700; color: #a855f7;">3,250 KG</td>
-              </tr>
-              <tr>
-                <td style="padding: 0.65rem 0.5rem; text-align: center; font-weight: 700; color: #a855f7; font-family: monospace;">2026-04</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700;">1,940 公噸</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: var(--text-muted); font-size: 0.85rem;">1,835 ~ 2,045</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #f59e0b; font-weight: 700;">3,143 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #06b6d4; font-weight: 600;">159 KG</td>
-                <td style="padding: 0.65rem 0.5rem; text-align: center;"><span style="background: rgba(16,185,129,0.15); color: #10b981; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap;">穩健生產週期</span></td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace;">1,850 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700; color: #a855f7;">3,300 KG</td>
-              </tr>
-              <tr>
-                <td style="padding: 0.65rem 0.5rem; text-align: center; font-weight: 700; color: #a855f7; font-family: monospace;">2026-05</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700;">1,990 公噸</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: var(--text-muted); font-size: 0.85rem;">1,880 ~ 2,100</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #f59e0b; font-weight: 700;">3,224 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #06b6d4; font-weight: 600;">163 KG</td>
-                <td style="padding: 0.65rem 0.5rem; text-align: center;"><span style="background: rgba(239,68,68,0.15); color: #ef4444; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap;">旺季前哨 / 提前拉高庫存</span></td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace;">1,900 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700; color: #a855f7;">3,420 KG</td>
-              </tr>
-              <tr>
-                <td style="padding: 0.65rem 0.5rem; text-align: center; font-weight: 700; color: #a855f7; font-family: monospace;">2026-06</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700;">2,050 公噸</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: var(--text-muted); font-size: 0.85rem;">1,930 ~ 2,170</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #f59e0b; font-weight: 700;">3,321 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; color: #06b6d4; font-weight: 600;">168 KG</td>
-                <td style="padding: 0.65rem 0.5rem; text-align: center;"><span style="background: rgba(239,68,68,0.15); color: #ef4444; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap;">外銷旺季高點 / 100%防斷料</span></td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace;">2,000 KG</td>
-                <td style="text-align: center; padding: 0.65rem 0.5rem; font-family: monospace; font-weight: 700; color: #a855f7;">3,550 KG</td>
-              </tr>
-            </tbody>
+            <tbody id="forecast-table-tbody"></tbody>
           </table>
         </div>
       </section>
@@ -791,7 +778,7 @@
         <div class="po-header">
           <div>
             <h2 style="font-size: 1.45rem; font-weight: 800; color: #0f172a; margin-bottom: 0.2rem;">紡絲工程部 原料採購請購單</h2>
-            <div style="font-size: 0.85rem; color: #64748b;">紡絲油劑庫存監控系統自動開立</div>
+            <div style="font-size: 0.85rem; color: #64748b;">紡絲助劑庫存監控系統自動開立</div>
           </div>
           <div style="text-align: right; font-size: 0.85rem; color: #475569;">
             <div>請購單號：<strong id="po-no" style="font-family: monospace; color: #0f172a;">PO-20260914-001</strong></div>
@@ -801,7 +788,7 @@
         </div>
 
         <p style="font-size: 0.85rem; color: #475569; margin-bottom: 1rem;">
-          說明：下列紡絲油劑庫存量已達或低於再訂購點 (ROP)，為確保機台連續生產不致斷料停機，建請立即核准向指定油品供應商發出採購訂單。
+          說明：下列紡絲助劑庫存量已達或低於再訂購點 (ROP)，為確保機台連續生產不致斷料停機，建請立即核准向指定油品供應商發出採購訂單。
         </p>
 
         <table class="po-table">
@@ -1086,7 +1073,7 @@
           </h4>
           <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
             <span>🛢️ 紡絲助劑 (主管 MS SQL)：</span>
-            <span id="modal-oil-count" style="font-weight: 700; color: var(--accent-cyan);">14 筆機台耗量</span>
+            <span id="modal-oil-count" style="font-weight: 700; color: var(--accent-cyan);">13 筆機台耗量</span>
           </div>
           <div style="display: flex; justify-content: space-between;">
             <span>🏔️ 鐵砂耗材更換紀錄：</span>
@@ -1129,7 +1116,7 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261126_v36"></script>
+  <script src="js/app.js?v=20261203_v45"></script>
 </body>
 
 </html>

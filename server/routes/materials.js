@@ -40,7 +40,10 @@ router.get('/', async (req, res) => {
 
     sql += ' ORDER BY category ASC, id ASC';
 
-    const materials = await db.query(sql, params);
+    const rawMaterials = await db.query(sql, params);
+    const materials = rawMaterials
+      .filter(mat => mat.code !== 'T2227+YT5355')
+      .map(mat => mat.code === 'XF-5010+T-2124' ? { ...mat, code: 'XF-5010', name: '紡絲助劑 XF-5010' } : mat);
 
     // 標記智能預警狀態
     const today = new Date();
