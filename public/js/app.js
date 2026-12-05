@@ -3184,6 +3184,16 @@ const FORECAST_OIL_META = {
 
 let selectedForecastOil = localStorage.getItem('barmag_selected_fc_oil') || 'T-2227';
 if (!FORECAST_OIL_META[selectedForecastOil]) selectedForecastOil = 'T-2227';
+let heatmapYearRange = localStorage.getItem('barmag_heatmap_range') === '3y' ? '3y' : 'all';
+
+function setHeatmapYearRange(range) {
+  heatmapYearRange = (range === '3y') ? '3y' : 'all';
+  forecastHoverIndex = null;
+  try { localStorage.setItem('barmag_heatmap_range', heatmapYearRange); } catch (_) {}
+  if (typeof cachedForecastData !== 'undefined' && cachedForecastData) {
+    renderForecastUI(cachedForecastData, Boolean(cachedForecastData.isLiveDb));
+  }
+}
 
 // 前端同步內建單一油種 Holt-Winters 季節分解與阻尼趨勢預測 (確保 0 毫秒無閃爍渲染)
 function computeSingleOilForecastClient(meta, historySeries, forecastPeriods = 6) {
@@ -3316,6 +3326,53 @@ function buildDefaultPerOilData() {
 }
 
 let cachedForecastData = buildDefaultPerOilData();
+let activeViewForecastData = null;
+
+// 依目前選定的歷史年份區間（全部 6 年 vs 近 3 年）即時重算全頁 5 大油種模型
+function buildScopedForecastData(rawData) {
+  if (!rawData || !rawData.oils) return rawData;
+  const is3y = heatmapYearRange === '3y';
+
+  let minYr = 2021, maxYr = 2026;
+  const refHist = rawData.oils['T-2227']?.history || [];
+  if (refHist.length > 0) {
+    const yrs = refHist.map(d => parseInt(String(d.month || '').slice(0, 4), 10)).filter(y => !isNaN(y));
+    if (yrs.length > 0) {
+      minYr = Math.min(...yrs);
+      maxYr = Math.max(...yrs);
+    }
+  }
+  const cutoffYr = is3y ? (maxYr - 2) : minYr;
+  const rangeLabel = is3y ? `${cutoffYr}～${maxYr} 近 3 年` : `${minYr}～${maxYr} 歷年全部`;
+
+  if (!is3y) {
+    return { ...rawData, minYr, maxYr, cutoffYr, is3y: false, rangeLabel };
+  }
+
+  // 近 3 年模式：針對 5 大油種各自截斷近 3 年實績並即時重跑 Holt-Winters 淡旺季模型
+  const scopedOils = {};
+  FORECAST_OIL_ORDER.forEach(code => {
+    const orig = rawData.oils[code];
+    if (!orig) return;
+    const sliced = (orig.history || []).filter(d => {
+      const yr = parseInt(String(d.month || '').slice(0, 4), 10);
+      return !isNaN(yr) && yr >= cutoffYr;
+    });
+    const meta = FORECAST_OIL_META[code] || orig;
+    scopedOils[code] = computeSingleOilForecastClient(meta, sliced.length >= 12 ? sliced : (orig.history || []), 6);
+  });
+
+  return {
+    ...rawData,
+    oils: scopedOils,
+    minYr,
+    maxYr,
+    cutoffYr,
+    is3y: true,
+    rangeLabel,
+    dataSource: `${rawData.dataSource || '實績資料'} · 依 ${cutoffYr}～${maxYr} 近 3 年重算`
+  };
+}
 
 function selectForecastOil(oilCode) {
   if (!FORECAST_OIL_META[oilCode]) return;
@@ -3324,8 +3381,10 @@ function selectForecastOil(oilCode) {
   renderForecastUI(cachedForecastData, Boolean(cachedForecastData.isLiveDb));
 }
 
-function renderForecastUI(data, isLive) {
-  if (!data || !data.oils) return;
+function renderForecastUI(rawData, isLive) {
+  if (!rawData || !rawData.oils) return;
+  const data = buildScopedForecastData(rawData);
+  activeViewForecastData = data;
   const pillEl = document.getElementById('forecast-datasource-pill');
   if (pillEl) {
     if (isLive && data.isLiveDb) {
@@ -3417,20 +3476,47 @@ function renderForecastUI(data, isLive) {
       return `rgb(${r}, ${g}, ${b})`;
     };
 
+    // 同步年份切換按鈕高亮與副標題文案
+    const btnAll = document.getElementById('btn-hm-all');
+    const btn3y = document.getElementById('btn-hm-3y');
+    const hmDesc = document.getElementById('heatmap-range-desc');
+    const is3y = heatmapYearRange === '3y';
+    if (btnAll && btn3y) {
+      btnAll.style.background = is3y ? 'transparent' : '#2563eb';
+      btnAll.style.color = is3y ? 'var(--text-muted)' : '#ffffff';
+      btnAll.style.fontWeight = is3y ? '600' : '700';
+      btn3y.style.background = is3y ? '#2563eb' : 'transparent';
+      btn3y.style.color = is3y ? '#ffffff' : 'var(--text-muted)';
+      btn3y.style.fontWeight = is3y ? '700' : '600';
+    }
+
+    const minYr = data.minYr || 2021;
+    const maxYr = data.maxYr || 2026;
+    const cutoffYr = data.cutoffYr || minYr;
+    const rangeLabel = data.rangeLabel || `${minYr}～${maxYr} 歷年全部`;
+    if (btnAll) btnAll.textContent = `全部 (${minYr}~${maxYr})`;
+    if (btn3y) btn3y.textContent = `近 3 年 (${maxYr - 2}~${maxYr})`;
+    if (hmDesc) {
+      hmDesc.innerHTML = is3y
+        ? `依 ${cutoffYr}～${maxYr}（近 3 年最新產線結構）實績統計各月平均耗油量：<strong>顏色越深代表使用量越多、顏色越淺代表使用量越少</strong>（點擊任一列可切換下方預測曲線）`
+        : `依 ${minYr}～${maxYr}（全部近 6 年）歷史實績統計各月平均耗油量：<strong>顏色越深代表使用量越多、顏色越淺代表使用量越少</strong>（點擊任一列可切換下方預測曲線）`;
+    }
+
     matrixTbody.innerHTML = FORECAST_OIL_ORDER.map(code => {
       const o = data.oils[code];
       if (!o) return '';
       const isSel = code === selectedForecastOil;
       const rowStyle = isSel ? 'outline: 2px solid #a855f7; outline-offset: -2px;' : '';
 
-      // 統計該油種歷年 1~12 月各自的實際平均月耗油量 (KG)
+      // 依選定年份區間統計該油種 1~12 月各自的實際平均月耗油量 (KG)
       const mSum = Array(12).fill(0);
       const mCnt = Array(12).fill(0);
       (o.history || []).forEach(d => {
-        const mMatch = String(d.month || '').match(/\d{4}-(\d{1,2})/);
+        const mMatch = String(d.month || '').match(/(\d{4})-(\d{1,2})/);
         if (mMatch) {
-          const mIdx = parseInt(mMatch[1], 10) - 1;
-          if (mIdx >= 0 && mIdx < 12) {
+          const yr = parseInt(mMatch[1], 10);
+          const mIdx = parseInt(mMatch[2], 10) - 1;
+          if (yr >= cutoffYr && mIdx >= 0 && mIdx < 12) {
             mSum[mIdx] += Number(d.oilKg || 0);
             mCnt[mIdx] += 1;
           }
@@ -3447,7 +3533,7 @@ function renderForecastUI(data, isLive) {
         const fg = ratio >= 0.50 ? '#ffffff' : '#1e293b';
         const fw = ratio >= 0.60 ? '800' : '600';
         return `<td style="padding: 3px 2px;">
-          <div style="background:${bg}; color:${fg}; font-weight:${fw}; font-family:monospace; font-size:0.76rem; padding:0.42rem 0.1rem; border-radius:5px; transition:transform 0.12s;" title="${code} ${mIdx + 1}月歷年平均使用量：${avgKg.toLocaleString()} KG">
+          <div style="background:${bg}; color:${fg}; font-weight:${fw}; font-family:monospace; font-size:0.76rem; padding:0.42rem 0.1rem; border-radius:5px; transition:transform 0.12s;" title="[${rangeLabel}] ${code} ${mIdx + 1}月平均使用量：${avgKg.toLocaleString()} KG">
             ${avgKg.toLocaleString()} <span style="font-size:0.65rem; opacity:0.85;">KG</span>
           </div>
         </td>`;
@@ -3468,11 +3554,12 @@ function renderForecastUI(data, isLive) {
   const chartTitleEl = document.getElementById('forecast-chart-title');
   const tableTitleEl = document.getElementById('forecast-table-title');
   const typeNote = `濃度 ${curOil.concPct}%`;
+  const scopeTag = data.is3y ? `${data.cutoffYr}～${data.maxYr} 近 3 年` : `${data.minYr}～${data.maxYr} 歷年`;
   if (chartTitleEl) {
-    chartTitleEl.innerHTML = `<span>📈</span> 【${curOil.code} (${typeNote})】歷年月耗油量實績與未來 6 個月淡旺季預測曲線`;
+    chartTitleEl.innerHTML = `<span>📈</span> 【${curOil.code} (${typeNote})】${scopeTag}月耗量實績與未來半年預測曲線`;
   }
   if (tableTitleEl) {
-    tableTitleEl.innerHTML = `<span>📋</span> 【${curOil.code} (${typeNote})】未來 6 個月原油需求預測、淡旺季與動態安全庫存決策表`;
+    tableTitleEl.innerHTML = `<span>📋</span> 【${curOil.code} (${typeNote})】未來 6 個月需求預測、淡旺季與動態安全庫存決策表 <span style="font-size:0.78rem; color:var(--text-muted); font-weight:500;">(依${scopeTag}模型演算)</span>`;
   }
 
   // 5. 渲染該油種未來 6 個月預測決策表 (8 欄全置中)
@@ -3598,8 +3685,9 @@ async function load5YearsForecastData(isManual = false) {
 let forecastHoverIndex = null;
 
 function renderActiveForecastChart(hoverIdx = forecastHoverIndex) {
-  const curOil = (cachedForecastData && cachedForecastData.oils)
-    ? (cachedForecastData.oils[selectedForecastOil] || cachedForecastData.oils['T-2227'])
+  const src = activeViewForecastData || cachedForecastData;
+  const curOil = (src && src.oils)
+    ? (src.oils[selectedForecastOil] || src.oils['T-2227'])
     : null;
   if (!curOil) return;
   renderForecastChart(curOil.history, curOil.forecast, hoverIdx, curOil);
@@ -3867,7 +3955,7 @@ function renderForecastChart(historyData, forecastData, hoverIndex = null, oilMe
     const canvas = document.getElementById('forecastCanvas');
     if (!canvas) return;
     canvas.addEventListener('mousemove', (e) => {
-      const curOil = cachedForecastData?.oils?.[selectedForecastOil];
+      const curOil = (activeViewForecastData || cachedForecastData)?.oils?.[selectedForecastOil];
       if (!curOil) return;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
@@ -3904,7 +3992,7 @@ function renderForecastChart(historyData, forecastData, hoverIndex = null, oilMe
 })();
 
 function exportForecastCSV() {
-  const data = cachedForecastData || buildDefaultPerOilData();
+  const data = activeViewForecastData || cachedForecastData || buildDefaultPerOilData();
   const rows = [['【化纖紡絲助劑 - 5大現役油種淡旺季與未來6個月需求預測總表】']];
   rows.push(['油種代號', '配油濃度(%)', '種類', '預測月份', '預測原油需求(KG)', '95%下界(KG)', '95%上界(KG)', '折合乳化油水液(KG)', '季節指數', '淡旺季判定', '動態安全庫存SS(KG)', '動態再訂購點ROP(KG)']);
 
@@ -3945,6 +4033,7 @@ function exportForecastCSV() {
 if (typeof window !== 'undefined') {
   window.load5YearsForecastData = load5YearsForecastData;
   window.selectForecastOil = selectForecastOil;
+  window.setHeatmapYearRange = setHeatmapYearRange;
   window.exportForecastCSV = exportForecastCSV;
   window.renderForecastChart = renderForecastChart;
   window.renderActiveForecastChart = renderActiveForecastChart;

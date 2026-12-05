@@ -568,15 +568,28 @@
         </div>
       </section>
 
-      <!-- 5 大現役油種切換導覽列 (點擊立即切換下方曲線與採購決策表) -->
-      <section style="display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; padding: 0.65rem 0.9rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
-        <span style="font-size: 0.84rem; font-weight: 700; color: var(--text-muted); margin-right: 0.25rem;">🎯 選擇檢視油種：</span>
-        <div id="forecast-oil-tabs" style="display: flex; gap: 0.5rem; flex-wrap: wrap; flex: 1;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="selectForecastOil('T-2227')">🛢️ T-2227 (8%)</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('B-1823')">🛢️ B-1823 (12%)</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('T-1206')">🛢️ T-1206 (15%)</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('P-1213')">🛢️ P-1213 (15%)</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('XF-5010')">🛢️ XF-5010 (20%)</button>
+      <!-- 5 大現役油種切換導覽列 + 全頁年份分析區間切換 -->
+      <section style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 1rem; padding: 0.65rem 0.9rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+          <span style="font-size: 0.84rem; font-weight: 700; color: var(--text-muted); margin-right: 0.15rem;">🎯 選擇檢視油種：</span>
+          <div id="forecast-oil-tabs" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="selectForecastOil('T-2227')">🛢️ T-2227 (8%)</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('B-1823')">🛢️ B-1823 (12%)</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('T-1206')">🛢️ T-1206 (15%)</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('P-1213')">🛢️ P-1213 (15%)</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="selectForecastOil('XF-5010')">🛢️ XF-5010 (20%)</button>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted);">📅 歷史運算區間：</span>
+          <div style="display: inline-flex; background: var(--bg-inset); padding: 2px; border-radius: 8px; border: 1px solid var(--border-color); gap: 2px;">
+            <button type="button" id="btn-hm-all" onclick="setHeatmapYearRange('all')" style="border:none; cursor:pointer; padding:0.28rem 0.7rem; border-radius:6px; font-size:0.78rem; font-weight:700; background:#2563eb; color:#fff; transition:all 0.15s;">
+              全部 (2021~2026)
+            </button>
+            <button type="button" id="btn-hm-3y" onclick="setHeatmapYearRange('3y')" style="border:none; cursor:pointer; padding:0.28rem 0.7rem; border-radius:6px; font-size:0.78rem; font-weight:600; background:transparent; color:var(--text-muted); transition:all 0.15s;">
+              近 3 年 (2024~2026)
+            </button>
+          </div>
         </div>
       </section>
 
@@ -626,20 +639,20 @@
             <h3 style="margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 0.45rem;">
               <span>🗓️</span> 5 大現役油種 全年 1～12 月歷年平均使用量熱力圖
             </h3>
-            <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: var(--text-muted);">
-              依 2021～2026 歷史實績統計各月平均耗油量：<strong>顏色越深代表使用量越多、顏色越淺代表使用量越少</strong>（點擊任一列可切換下方預測曲線）
+            <p id="heatmap-range-desc" style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: var(--text-muted);">
+              依 2021～2026（全部近 6 年）歷史實績統計各月平均耗油量：<strong>顏色越深代表使用量越多、顏色越淺代表使用量越少</strong>（點擊任一列可切換下方預測曲線）
             </p>
           </div>
           <div style="display: flex; align-items: center; gap: 0.45rem; font-size: 0.76rem; font-weight: 600; color: var(--text-muted);">
-            <span>使用量少</span>
-            <span style="display: inline-flex; border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color);">
-              <i style="width: 18px; height: 12px; background: #eff6ff; display: inline-block;"></i>
-              <i style="width: 18px; height: 12px; background: #bfdbfe; display: inline-block;"></i>
-              <i style="width: 18px; height: 12px; background: #60a5fa; display: inline-block;"></i>
-              <i style="width: 18px; height: 12px; background: #2563eb; display: inline-block;"></i>
-              <i style="width: 18px; height: 12px; background: #1e3a8a; display: inline-block;"></i>
-            </span>
-            <span style="color: #1d4ed8; font-weight: 700;">使用量多</span>
+              <span>使用量少</span>
+              <span style="display: inline-flex; border-radius: 4px; overflow: hidden; border: 1px solid var(--border-color);">
+                <i style="width: 18px; height: 12px; background: #eff6ff; display: inline-block;"></i>
+                <i style="width: 18px; height: 12px; background: #bfdbfe; display: inline-block;"></i>
+                <i style="width: 18px; height: 12px; background: #60a5fa; display: inline-block;"></i>
+                <i style="width: 18px; height: 12px; background: #2563eb; display: inline-block;"></i>
+                <i style="width: 18px; height: 12px; background: #1e3a8a; display: inline-block;"></i>
+              </span>
+              <span style="color: #1d4ed8; font-weight: 700;">使用量多</span>
           </div>
         </div>
         <div style="width: 100%; overflow-x: auto;">
@@ -1116,7 +1129,7 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261203_v45"></script>
+  <script src="js/app.js?v=20261205_v47"></script>
 </body>
 
 </html>
