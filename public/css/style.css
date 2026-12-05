@@ -1789,3 +1789,204 @@ input[type="date"] {
 [data-theme="dark"] input[type="date"] {
   color-scheme: dark;
 }
+
+/* ========================================================
+   方案 3：5 大油種 + 第 6 張全廠採購快報卡 (3×2 對稱網格)
+======================================================== */
+.rop-cards-grid-3x2 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+@media (max-width: 1023px) {
+  .rop-cards-grid-3x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 679px) {
+  .rop-cards-grid-3x2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rop-summary-card {
+  border-top: 3px solid #6366f1;
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.10) 0%, var(--bg-card) 44%);
+}
+
+.rop-summary-card.has-alert {
+  border-top: 3px solid #ef4444;
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.10) 0%, var(--bg-card) 44%);
+}
+
+[data-theme="light"] .rop-summary-card {
+  background: linear-gradient(180deg, #f5f7ff 0%, #ffffff 44%);
+  border-color: #c7d2fe;
+  border-top: 3px solid #6366f1;
+}
+
+[data-theme="light"] .rop-summary-card.has-alert {
+  background: linear-gradient(180deg, #fff5f5 0%, #ffffff 44%);
+  border-color: #fecaca;
+  border-top: 3px solid #ef4444;
+}
+
+.rop-summary-cta {
+  width: 100%;
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  background: rgba(99, 102, 241, 0.14);
+  color: #818cf8;
+  padding: 0.72rem 1rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: all var(--transition-fast);
+  margin-top: auto;
+}
+
+[data-theme="light"] .rop-summary-cta {
+  color: #4f46e5;
+  background: rgba(99, 102, 241, 0.10);
+}
+
+.rop-summary-cta:hover {
+  transform: translateY(-1px);
+  background: rgba(99, 102, 241, 0.22);
+}
+
+.rop-summary-card.has-alert .rop-summary-cta {
+  border-color: rgba(239, 68, 68, 0.40);
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.rop-summary-card.has-alert .rop-summary-cta:hover {
+  background: rgba(239, 68, 68, 0.24);
+}
+
+/* ========================================================
+   方案 1：寬螢幕 5 大油種一字排開 (5 欄並排 + 緊緻不擠字)
+======================================================== */
+.rop-cards-grid-5col {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.95rem;
+  align-items: stretch;
+}
+
+@media (max-width: 1359px) {
+  .rop-cards-grid-5col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .rop-cards-grid-5col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .rop-cards-grid-5col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rop-cards-grid-5col .rop-oil-card {
+  padding: 1rem 1rem;
+  gap: 0.75rem;
+}
+
+.rop-cards-grid-5col .rop-card-header {
+  align-items: flex-start;
+}
+
+.rop-cards-grid-5col .rop-card-identity {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.rop-cards-grid-5col .rop-oil-code {
+  font-size: 1.15rem;
+}
+
+.rop-cards-grid-5col .rop-type-pill {
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
+.rop-cards-grid-5col .rop-status-badge {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  white-space: nowrap;
+}
+
+.rop-cards-grid-5col .rop-stock-hero {
+  padding: 0.72rem 0.82rem;
+}
+
+.rop-cards-grid-5col .rop-stock-label-row {
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.rop-cards-grid-5col .rop-demand-badge {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.35rem;
+  white-space: nowrap;
+}
+
+.rop-cards-grid-5col .rop-stock-input {
+  font-size: 1.55rem;
+  min-width: 80px;
+  max-width: 120px;
+}
+
+.rop-cards-grid-5col .rop-meter-labels {
+  font-size: 0.68rem;
+  gap: 0.25rem;
+}
+
+.rop-cards-grid-5col .rop-params-grid {
+  gap: 0.5rem;
+}
+
+.rop-cards-grid-5col .rop-param-box {
+  padding: 0.52rem 0.6rem;
+}
+
+.rop-cards-grid-5col .rop-param-header {
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.rop-cards-grid-5col .rop-param-input {
+  font-size: 0.95rem;
+  width: 48px;
+}
+
+.rop-cards-grid-5col .rop-param-unit {
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+.rop-cards-grid-5col .rop-target-strip {
+  padding: 0.58rem 0.75rem;
+}
+
+.rop-cards-grid-5col .rop-target-label {
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.rop-cards-grid-5col .rop-target-val {
+  font-size: 1.12rem;
+}

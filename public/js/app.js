@@ -14,7 +14,7 @@ let consumptionData = [
   { id: 3, oil_type: 'P-1213', machine_no: '002', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 895.7952, neat_oil_consumption: 134.3694 },
   { id: 4, oil_type: 'T-1206', machine_no: '011', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 1804.032, neat_oil_consumption: 270.6048 },
   { id: 5, oil_type: 'T-1206', machine_no: '013', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 822.528, neat_oil_consumption: 123.3792 },
-  { id: 6, oil_type: 'T2227', machine_no: '001', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 102.021, neat_oil_consumption: 8.1618 },
+  { id: 6, oil_type: 'T-2227', machine_no: '001', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 102.021, neat_oil_consumption: 8.1618 },
   { id: 7, oil_type: 'T-2227', machine_no: '001', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 1270.8301, neat_oil_consumption: 101.6669 },
   { id: 8, oil_type: 'T-2227', machine_no: '002', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 1122.5088, neat_oil_consumption: 89.8002 },
   { id: 9, oil_type: 'T-2227', machine_no: '003', start_date: '2026-05-19', end_date: '2026-05-21', emulsion_consumption: 420.6188, neat_oil_consumption: 33.649 },
@@ -41,50 +41,50 @@ const defaultOilConfigs = [
     concPct: 12,
     isCompound: false,
     baseDailyDemand: 54.19,
-    currentStock: 600.0,
-    initialStock: 600.0,
+    currentStock: 1800.0,
+    initialStock: 1800.0,
     leadTime: 5,
-    safetyStock: 150.0
+    safetyStock: 400.0
   },
   {
     code: 'P-1213',
     concPct: 15,
     isCompound: false,
     baseDailyDemand: 77.41,
-    currentStock: 750.0,
-    initialStock: 750.0,
+    currentStock: 2200.0,
+    initialStock: 2200.0,
     leadTime: 5,
-    safetyStock: 200.0
+    safetyStock: 500.0
   },
   {
     code: 'T-1206',
     concPct: 15,
     isCompound: false,
     baseDailyDemand: 131.33,
-    currentStock: 800.0,
-    initialStock: 800.0,
+    currentStock: 2400.0,
+    initialStock: 2400.0,
     leadTime: 5,
-    safetyStock: 250.0
+    safetyStock: 600.0
   },
   {
     code: 'T-2227',
     concPct: 8,
     isCompound: false,
     baseDailyDemand: 131.20,
-    currentStock: 1000.0,
-    initialStock: 1000.0,
+    currentStock: 3000.0,
+    initialStock: 3000.0,
     leadTime: 4,
-    safetyStock: 250.0
+    safetyStock: 700.0
   },
   {
     code: 'XF-5010',
     concPct: 20,
     isCompound: false,
     baseDailyDemand: 23.62,
-    currentStock: 300.0,
-    initialStock: 300.0,
+    currentStock: 500.0,
+    initialStock: 500.0,
     leadTime: 7,
-    safetyStock: 80.0
+    safetyStock: 150.0
   }
 ];
 
@@ -106,10 +106,9 @@ function getTodayDateString() {
 }
 
 function getBaseStartDate() {
-  if (consumptionData && consumptionData.length > 0 && consumptionData[0].start_date) {
-    return new Date(consumptionData[0].start_date + 'T00:00:00');
-  }
-  return new Date();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
 }
 
 // ========================================================
@@ -184,6 +183,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   loadFromLocalStorage();
   renderTable(consumptionData);
+  renderMonthlyHistoryTable();
+  switchOilBottomTab(activeOilBottomTab);
   renderMachineChart();
   renderROPCards();
   updateTopMetrics();
@@ -255,7 +256,7 @@ function saveToLocalStorage() {
       oilRestockHistory,
       sandRestockHistory
     };
-    localStorage.setItem('spinning_oil_system_v5', JSON.stringify(payload));
+    localStorage.setItem('spinning_oil_system_v6', JSON.stringify(payload));
   } catch (e) {
     console.warn('LocalStorage save error:', e);
   }
@@ -263,7 +264,7 @@ function saveToLocalStorage() {
 
 function loadFromLocalStorage() {
   try {
-    const saved = localStorage.getItem('spinning_oil_system_v5');
+    const saved = localStorage.getItem('spinning_oil_system_v6');
     if (saved) {
       const data = JSON.parse(saved);
       if (data.oilROPConfigs && data.oilROPConfigs.length === 5) {
@@ -332,6 +333,7 @@ function renderROPCards() {
     const isBelowSS = item.currentStock <= item.safetyStock;
     const isBelowROP = item.currentStock <= rop;
     const orderInfo = calcSuggestedOrder(item);
+
 
     let statusHtml = '';
     let cardStateClass = 'is-safe';
@@ -516,6 +518,10 @@ function openRestockModal() {
   const modal = document.getElementById('restock-modal');
   if (!modal) return;
   populateRestockDropdown();
+  const dateInput = document.getElementById('restock-date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = getTodayDateString();
+  }
   modal.classList.add('active');
 }
 
@@ -696,7 +702,7 @@ function renderTrendChart() {
   let displayName = '';
 
   if (isAll) {
-    displayName = '全廠原油';
+    displayName = '全廠助劑';
     oilROPConfigs.forEach(o => {
       startStock += o.currentStock;
       const d = getEffectiveDemand(o);
@@ -988,14 +994,22 @@ function updateTopMetrics() {
   const neatEl = document.getElementById('top-neat-oil');
   const emulsionEl = document.getElementById('top-emulsion-oil');
 
-  // 計算 6 大油種每日基準總耗量 (424.4 KG/天) 與油水日總耗量 (3,644.2 KG/天)
+  // 依現行 5 大助劑動態計算每日原液總耗量 (417.8 KG/天) 與油水日總耗量 (3,595.5 KG/天)
   let baseNeat = oilROPConfigs.reduce((sum, item) => sum + item.baseDailyDemand, 0);
   let effNeat = (baseNeat * capacityRate).toFixed(1);
-  let baseEmulsion = 3644.2;
-  let effEmulsion = (baseEmulsion * capacityRate).toFixed(1);
+  let baseEmulsion = consumptionData.reduce((sum, r) => {
+    const days = r.days || calcDays(r.start_date, r.end_date);
+    return sum + (Number(r.emulsion_consumption || 0) / days);
+  }, 0);
+  let effEmulsion = baseEmulsion.toFixed(1);
+  if (baseEmulsion > 0) {
+    effEmulsion = (baseEmulsion * capacityRate).toFixed(1);
+  } else {
+    effEmulsion = (3595.5 * capacityRate).toFixed(1);
+  }
 
   if (neatEl) neatEl.innerHTML = `${effNeat} <span style="font-size: 1rem; font-weight: 500;">KG/天</span>`;
-  if (emulsionEl) emulsionEl.innerHTML = `${effEmulsion} <span style="font-size: 1rem; font-weight: 500;">KG/天</span>`;
+  if (emulsionEl) emulsionEl.innerHTML = `${Number(effEmulsion).toLocaleString()} <span style="font-size: 1rem; font-weight: 500;">KG/天</span>`;
 }
 
 // 13. 各油種單日原油耗量分布 (以各油種每日原油耗量 KG/天 與佔比為排行標準)
@@ -1009,7 +1023,7 @@ function renderMachineChart() {
   consumptionData.forEach(item => {
     const days = calcDays(item.start_date, item.end_date);
     const dailyNeat = item.neat_oil_consumption / days;
-    const key = item.oil_type;
+    const key = (item.oil_type === 'T2227' ? 'T-2227' : item.oil_type);
     if (!oilMap[key]) oilMap[key] = 0;
     oilMap[key] += dailyNeat;
     totalNeat += dailyNeat;
@@ -1104,7 +1118,7 @@ function renderTable(list) {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td style="color:var(--text-dim);">${index + 1}</td>
-      <td><strong style="color:var(--accent-cyan); font-family:monospace;">${escapeHtml(row.oil_type)}</strong></td>
+      <td><strong style="color:var(--accent-cyan); font-family:monospace;">${escapeHtml(row.oil_type === 'T2227' ? 'T-2227' : row.oil_type)}</strong></td>
       <td><span class="card-category-badge badge-is" style="font-weight:700;">機台 ${escapeHtml(row.machine_no)}</span></td>
       <td><code>${row.start_date}</code></td>
       <td><code>${row.end_date}</code></td>
@@ -1118,9 +1132,104 @@ function renderTable(list) {
   });
 }
 
+// 14-B. 第一頁底部真實資料雙分頁管理區 (近 5 年各月實際耗量 / 單機日耗基準)
+let activeOilBottomTab = localStorage.getItem('barmag_oil_subtab') || 'history';
+if (!['history', 'machine'].includes(activeOilBottomTab)) activeOilBottomTab = 'history';
+
+function switchOilBottomTab(tab) {
+  const validTab = ['history', 'machine'].includes(tab) ? tab : 'history';
+  activeOilBottomTab = validTab;
+  try { localStorage.setItem('barmag_oil_subtab', validTab); } catch (_) {}
+
+  const tabs = ['history', 'machine'];
+  tabs.forEach(t => {
+    const panel = document.getElementById(`oil-subtab-${t}`);
+    const btn = document.getElementById(`btn-oil-subtab-${t}`);
+    const isActive = t === validTab;
+    if (panel) panel.style.display = isActive ? 'block' : 'none';
+    if (btn) {
+      btn.className = isActive ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+      btn.style.fontWeight = isActive ? '700' : '500';
+    }
+  });
+
+  if (validTab === 'history') renderMonthlyHistoryTable();
+  else if (validTab === 'machine') applyFilters();
+}
+
+function renderMonthlyHistoryTable() {
+  const tbody = document.getElementById('hist-table-body');
+  if (!tbody) return;
+
+  const yearFilter = document.getElementById('hist-filter-year')?.value || '2026';
+  const oilFilter = document.getElementById('hist-filter-oil')?.value || 'all';
+
+  const source = (typeof cachedForecastData !== 'undefined' && cachedForecastData && cachedForecastData.oils)
+    ? cachedForecastData
+    : (typeof buildDefaultPerOilData === 'function' ? buildDefaultPerOilData() : null);
+
+  if (!source || !source.oils) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-dim);">尚無近 5 年歷史月耗量資料</td></tr>';
+    return;
+  }
+
+  const rows = [];
+  const oilOrder = (typeof FORECAST_OIL_ORDER !== 'undefined') ? FORECAST_OIL_ORDER : Object.keys(source.oils);
+  oilOrder.forEach(code => {
+    const oilObj = source.oils[code];
+    if (!oilObj || !Array.isArray(oilObj.history)) return;
+    const concPct = oilObj.concPct || 8;
+    oilObj.history.forEach(h => {
+      const mStr = String(h.month || '');
+      if (yearFilter !== 'all' && !mStr.startsWith(yearFilter + '-')) return;
+      if (oilFilter !== 'all' && code !== oilFilter) return;
+      const oilKg = Number(h.oilKg || 0);
+      const emulsionKg = Math.round(oilKg / (concPct / 100));
+      rows.push({
+        month: mStr,
+        oilCode: code,
+        concPct,
+        color: oilObj.color || 'var(--accent-cyan)',
+        doffCount: Number(h.doffCount || 0),
+        weightTon: Number(h.weightTon || 0),
+        oilKg,
+        emulsionKg
+      });
+    });
+  });
+
+  rows.sort((a, b) => {
+    if (b.month !== a.month) return b.month.localeCompare(a.month);
+    return b.oilKg - a.oilKg;
+  });
+
+  const totalKg = rows.reduce((sum, r) => sum + r.oilKg, 0);
+  const countEl = document.getElementById('hist-summary-count');
+  if (countEl) {
+    countEl.textContent = `顯示中：${rows.length} 筆 · 區間總耗量：${totalKg.toLocaleString()} KG`;
+  }
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2rem; color:var(--text-dim);">查無符合年份或油種條件之月耗紀錄</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td style="text-align:center; font-family:monospace; font-weight:700;"><code>${escapeHtml(r.month)}</code></td>
+      <td><strong style="color:${r.color}; font-family:monospace;">${escapeHtml(r.oilCode)}</strong></td>
+      <td style="text-align:center;"><span style="background:rgba(16,185,129,0.15); color:var(--success); padding:0.2rem 0.6rem; border-radius:4px; font-weight:700; font-size:0.84rem;">${r.concPct}%</span></td>
+      <td style="text-align:right; font-family:monospace; color:var(--text-muted);">${r.doffCount.toLocaleString()} 筆</td>
+      <td style="text-align:right; font-family:monospace;">${r.weightTon.toFixed(2)} Ton</td>
+      <td style="text-align:right; font-family:monospace; font-weight:800; color:var(--accent-cyan); font-size:0.95rem; background:rgba(6,182,212,0.06);">${r.oilKg.toLocaleString()} KG</td>
+      <td style="text-align:right; font-family:monospace; color:var(--text-muted);">${r.emulsionKg.toLocaleString()} KG</td>
+    </tr>
+  `).join('');
+}
+
 // 15. 匯出 CSV 報表 (包含統計天數與每日原油耗量)
 function exportToCSV() {
-  const headers = ['編號', '油種代號', '機台', '開始日期', '結束日期', '統計天數(天)', '每日原油耗量(KG/天)', '原油總耗量(KG)', '油水總耗量(KG)', '配油濃度(%)'];
+  const headers = ['編號', '油種代號', '機台', '開始日期', '結束日期', '統計天數(天)', '每日助劑耗量(KG/天)', '助劑原液總耗量(KG)', '油水總耗量(KG)', '配油濃度(%)'];
   const rows = consumptionData.map((r, i) => {
     const days = r.days || calcDays(r.start_date, r.end_date);
     const dailyNeat = r.daily_neat_oil_consumption || parseFloat((r.neat_oil_consumption / days).toFixed(4));
@@ -1289,6 +1398,8 @@ if (typeof window !== 'undefined') {
 function handleExportCSV() {
   if (currentMainTab === 'sand') {
     exportSandToCSV();
+  } else if (currentMainTab === 'forecast') {
+    exportForecastCSV();
   } else {
     exportToCSV();
   }
@@ -2919,7 +3030,7 @@ async function connectDatabaseNow(event) {
     try { await loadConsumptionFromDB(); } catch (_) {}
     try { await loadMaterialsFromDB(); } catch (_) {}
     try { await initChangePackDateSelector(); } catch (_) {}
-    try { if (typeof loadForecast5Years === 'function') await loadForecast5Years(); } catch (_) {}
+    try { if (typeof load5YearsForecastData === 'function') await load5YearsForecastData(false); } catch (_) {}
   };
 
   // 先嘗試直接呼叫後端 /api/db/reconnect
@@ -3010,10 +3121,14 @@ async function loadConsumptionFromDB() {
               const d = r.days || calcDays(r.start_date, r.end_date);
               return { ...r, oil_type: 'XF-5010', neat_oil_consumption: neat, daily_neat_oil_consumption: Number((neat / d).toFixed(4)) };
             }
+            if (String(r.oil_type || '').trim() === 'T2227') {
+              return { ...r, oil_type: 'T-2227' };
+            }
             return r;
           });
         renderTable(consumptionData);
         renderMachineChart();
+        updateTopMetrics();
         console.log(`✅ 成功自主管資料庫載入 ${json.count} 筆機台真實耗量！來源: ${json.source}`);
       }
     }
@@ -3031,8 +3146,9 @@ async function loadMaterialsFromDB() {
       const list = Array.isArray(json) ? json : (json.data || []);
       if (Array.isArray(list) && list.length > 0) {
         list.forEach(mat => {
-          // 油劑
-          const oil = oilROPConfigs.find(o => o.code === mat.code);
+          // 助劑 (自動相容舊版 XF-5010+T-2124 代號並同步更新走勢圖)
+          const normCode = String(mat.code || '').includes('5010') ? 'XF-5010' : mat.code;
+          const oil = oilROPConfigs.find(o => o.code === normCode);
           if (oil) {
             oil.currentStock = mat.stock_quantity;
             oil.safetyStock = mat.safety_stock;
@@ -3048,7 +3164,9 @@ async function loadMaterialsFromDB() {
           }
         });
         renderROPCards();
+        renderTrendChart();
         renderSandROPCards();
+        renderSandTrendChart();
         console.log('✅ 物料主檔與庫存已與資料庫同步！');
       }
     }
@@ -3631,6 +3749,10 @@ function renderForecastUI(rawData, isLive) {
     `;
   }
 
+  if (typeof renderMonthlyHistoryTable === 'function') {
+    try { renderMonthlyHistoryTable(); } catch (_) {}
+  }
+
   setTimeout(() => {
     renderActiveForecastChart();
   }, 20);
@@ -3640,7 +3762,7 @@ async function load5YearsForecastData(isManual = false) {
   const pillEl = document.getElementById('forecast-datasource-pill');
   if (isManual) {
     if (pillEl) pillEl.textContent = '🔄 正在運算各油種淡旺季模型...';
-    showToast('🤖 正在依各油種獨立演算淡旺季指數與未來 6 個月原油需求...', 'info');
+    showToast('🤖 正在依各油種獨立演算淡旺季指數與未來 6 個月助劑原液需求...', 'info');
   }
 
   // 0ms 立即渲染內建/快取之 5 大油種數據，杜絕重整畫面閃跳
@@ -3917,7 +4039,7 @@ function renderForecastChart(historyData, forecastData, hoverIndex = null, oilMe
     const lines = isFore
       ? [
           `🔮 ${item.month} (${oilLabel} 預測)`,
-          `預測原油：${Number(item.predictedOilKg).toLocaleString()} KG`,
+          `預測助劑：${Number(item.predictedOilKg).toLocaleString()} KG`,
           `95% 區間：${Number(item.lowerOilKg).toLocaleString()} ~ ${Number(item.upperOilKg).toLocaleString()} KG`,
           `淡旺季：${item.seasonTag} (${item.seasonFactor}x)`
         ]
@@ -3994,7 +4116,7 @@ function renderForecastChart(historyData, forecastData, hoverIndex = null, oilMe
 function exportForecastCSV() {
   const data = activeViewForecastData || cachedForecastData || buildDefaultPerOilData();
   const rows = [['【化纖紡絲助劑 - 5大現役油種淡旺季與未來6個月需求預測總表】']];
-  rows.push(['油種代號', '配油濃度(%)', '種類', '預測月份', '預測原油需求(KG)', '95%下界(KG)', '95%上界(KG)', '折合乳化油水液(KG)', '季節指數', '淡旺季判定', '動態安全庫存SS(KG)', '動態再訂購點ROP(KG)']);
+  rows.push(['油種代號', '配油濃度(%)', '種類', '預測月份', '預測助劑需求(KG)', '95%下界(KG)', '95%上界(KG)', '折合油水總量(KG)', '季節指數', '淡旺季判定', '動態安全庫存SS(KG)', '動態再訂購點ROP(KG)']);
 
   FORECAST_OIL_ORDER.forEach(code => {
     const o = data.oils[code];
@@ -4034,6 +4156,8 @@ if (typeof window !== 'undefined') {
   window.load5YearsForecastData = load5YearsForecastData;
   window.selectForecastOil = selectForecastOil;
   window.setHeatmapYearRange = setHeatmapYearRange;
+  window.switchOilBottomTab = switchOilBottomTab;
+  window.renderMonthlyHistoryTable = renderMonthlyHistoryTable;
   window.exportForecastCSV = exportForecastCSV;
   window.renderForecastChart = renderForecastChart;
   window.renderActiveForecastChart = renderActiveForecastChart;

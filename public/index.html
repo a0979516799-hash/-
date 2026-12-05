@@ -18,7 +18,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <link rel="stylesheet" href="css/style.css?v=20261124_v17">
+  <link rel="stylesheet" href="css/style.css?v=20261205_v54">
   <script>
     (function () {
       try {
@@ -74,7 +74,7 @@
 
       <!-- 油劑採購請購單按鈕 (在油劑分頁顯示) -->
       <button class="btn btn-primary btn-sm" onclick="openPOModal()" id="po-modal-btn" title="查看並列印工廠原料採購請購單">
-        📄 油劑請購單 <span id="po-badge"
+        📄 助劑請購單 <span id="po-badge"
           style="background: var(--bg-tag); color: var(--text-muted); padding: 0.1rem 0.45rem; border-radius: 9999px; font-size: 0.75rem; margin-left: 0.2rem;">0</span>
       </button>
 
@@ -150,10 +150,10 @@
       <section class="stats-grid cols-3" style="margin-bottom: 1.75rem;">
         <div class="stat-card">
           <div class="stat-top">
-            <span class="stat-title">🛢️ 原油單日總耗量 (d)</span>
+            <span class="stat-title">🛢️ 助劑原液單日總耗量 (d)</span>
             <div class="stat-icon" style="background: rgba(6,182,212,0.15); color: var(--accent-cyan);">油</div>
           </div>
-          <div class="stat-value" id="top-neat-oil" style="color: var(--accent-cyan);">424.4 <span
+          <div class="stat-value" id="top-neat-oil" style="color: var(--accent-cyan);">417.8 <span
               style="font-size: 1rem; font-weight: 500;">KG/天</span></div>
         </div>
 
@@ -162,9 +162,9 @@
             <span class="stat-title">💧 油水單日總耗量</span>
             <div class="stat-icon" style="background: rgba(59,130,246,0.15); color: var(--accent-blue);">水</div>
           </div>
-          <div class="stat-value" id="top-emulsion-oil" style="color: var(--accent-blue);">3,644.2 <span
+          <div class="stat-value" id="top-emulsion-oil" style="color: var(--accent-blue);">3,595.5 <span
               style="font-size: 1rem; font-weight: 500;">KG/天</span></div>
-          <div class="stat-desc">全廠循環乳化液日均耗量</div>
+          <div class="stat-desc">全廠循環油水日均耗量</div>
         </div>
 
         <div class="stat-card">
@@ -206,8 +206,7 @@
         </div>
 
         <!-- 5 大油種 ROP 參數設定卡片網格 -->
-        <div id="rop-cards-grid"
-          style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.25rem;">
+        <div id="rop-cards-grid" class="rop-cards-grid-5col">
           <!-- 由 JavaScript 動態繪製 -->
         </div>
       </section>
@@ -220,8 +219,8 @@
           <div
             style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
             <div>
-              <h3 style="font-size: 1.1rem; font-weight: 700;">📈 原油水位走勢與未來預測折線圖 (抓 2~3 個月)</h3>
-              <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem;">包含每日生產扣除與排程到貨入庫，X 軸以精準日期呈現</p>
+              <h3 style="font-size: 1.1rem; font-weight: 700;">📈 紡絲助劑庫存水位走勢與補貨模擬 (未來 2~3 個月)</h3>
+              <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem;">以今日為起點，依現行機台開機實測日耗模擬每日扣除與排程到貨入庫</p>
             </div>
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
               <select class="input-field" id="trend-timerange-select" onchange="renderTrendChart()"
@@ -233,7 +232,7 @@
               </select>
               <select class="input-field" id="trend-oil-select" onchange="renderTrendChart()"
                 style="min-width: 140px; padding: 0.25rem 0.5rem; font-size: 0.82rem;">
-                <option value="all">全廠原油 (綜合)</option>
+                <option value="all">全廠助劑 (綜合)</option>
                 <option value="B-1823">B-1823</option>
                 <option value="P-1213">P-1213</option>
                 <option value="T-1206" selected>T-1206</option>
@@ -256,69 +255,138 @@
         <!-- 右欄：各油種單日原油耗量分布 -->
         <div
           style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.5rem;">
-          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.3rem;">📊 各油種單日原油耗量分布 (KG/天)</h3>
-          <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1.25rem;">全廠各紡絲油品每日實際原油消耗與佔比分析</p>
+          <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.3rem;">📊 各油種單日助劑耗量分布 (KG/天)</h3>
+          <p style="font-size: 0.8rem; color: var(--text-dim); margin-bottom: 1.25rem;">全廠 5 大現役紡絲助劑每日消耗與佔比分析</p>
           <div id="machine-bars-container" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
         </div>
       </section>
 
-      <!-- 13 筆現役機台耗量明細表格 -->
-      <div
-        style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-        <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
-          <div>
-            <label
-              style="font-size: 0.85rem; color: var(--text-dim); display: block; margin-bottom: 0.25rem;">依油種篩選：</label>
-            <select class="input-field" id="filter-oil" onchange="applyFilters()" style="min-width: 160px;">
-              <option value="all">全部油種 (6種)</option>
-              <option value="B-1823">B-1823</option>
-              <option value="P-1213">P-1213</option>
-              <option value="T-1206">T-1206</option>
-              <option value="T-2227">T-2227</option>
-              <option value="XF-5010">XF-5010</option>
-            </select>
+      <!-- 📋 助劑歷史耗量與單機基準明細 (真實資料庫雙分頁區) -->
+      <section id="oil-bottom-management-panel" style="margin-bottom: 4rem;">
+        <!-- 分頁切換導覽列 -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1rem 1.25rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.85rem;">
+          <div style="display: flex; align-items: center; gap: 0.6rem;">
+            <h3 style="margin: 0; font-size: 1.08rem; font-weight: 800;">📋 助劑歷史耗量與單機基準明細</h3>
           </div>
-
-          <div>
-            <label
-              style="font-size: 0.85rem; color: var(--text-dim); display: block; margin-bottom: 0.25rem;">依機台篩選：</label>
-            <select class="input-field" id="filter-machine" onchange="applyFilters()" style="min-width: 140px;">
-              <option value="all">全部機台 (8台)</option>
-              <option value="001">機台 001</option>
-              <option value="002">機台 002</option>
-              <option value="003">機台 003</option>
-              <option value="004">機台 004</option>
-              <option value="011">機台 011</option>
-              <option value="012">機台 012</option>
-              <option value="013">機台 013</option>
-              <option value="014">機台 014</option>
-            </select>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" id="btn-oil-subtab-history" class="btn btn-primary btn-sm" onclick="switchOilBottomTab('history')" style="font-weight: 700;">
+              📅 近 5 年各月實際耗量明細
+            </button>
+            <button type="button" id="btn-oil-subtab-machine" class="btn btn-secondary btn-sm" onclick="switchOilBottomTab('machine')">
+              ⚙️ 單機日耗與配油濃度基準 (13 筆)
+            </button>
           </div>
         </div>
 
-        <span id="filtered-count" style="font-size: 0.88rem; color: var(--text-muted);">顯示中：13 筆資料</span>
-      </div>
+        <!-- 分頁一：近 5 年各月實際耗量明細 -->
+        <div id="oil-subtab-history">
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.1rem 1.25rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+              <div>
+                <label style="font-size: 0.82rem; color: var(--text-dim); display: block; margin-bottom: 0.25rem;">依年份查詢：</label>
+                <select class="input-field" id="hist-filter-year" onchange="renderMonthlyHistoryTable()" style="min-width: 175px;">
+                  <option value="2026" selected>2026 年</option>
+                  <option value="all">全部年份 (2021~2026)</option>
+                  <option value="2025">2025 年</option>
+                  <option value="2024">2024 年</option>
+                  <option value="2023">2023 年</option>
+                  <option value="2022">2022 年</option>
+                  <option value="2021">2021 年</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size: 0.82rem; color: var(--text-dim); display: block; margin-bottom: 0.25rem;">依助劑品項篩選：</label>
+                <select class="input-field" id="hist-filter-oil" onchange="renderMonthlyHistoryTable()" style="min-width: 165px;">
+                  <option value="all">全部 5 款助劑</option>
+                  <option value="T-2227">T-2227</option>
+                  <option value="B-1823">B-1823</option>
+                  <option value="T-1206">T-1206</option>
+                  <option value="P-1213">P-1213</option>
+                  <option value="XF-5010">XF-5010</option>
+                </select>
+              </div>
+            </div>
+            <span id="hist-summary-count" style="font-size: 0.88rem; color: var(--text-muted); font-weight: 600;">顯示中：0 筆</span>
+          </div>
 
-      <!-- 核心資料表格 -->
-      <div class="data-table-container" style="box-shadow: var(--shadow-md); margin-bottom: 4rem;">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th style="width: 50px;">#</th>
-              <th>油種</th>
-              <th>機台</th>
-              <th>開始日期</th>
-              <th>結束日期</th>
-              <th style="text-align: center;">統計天數</th>
-              <th style="text-align: right; color: var(--accent-cyan);">⭐ 每日原油耗量 (KG/天)</th>
-              <th style="text-align: right;">該油種_原油總耗量 (KG)</th>
-              <th style="text-align: right;">該油種_油水總耗量 (KG)</th>
-              <th style="text-align: center;">配油濃度 (%)</th>
-            </tr>
-          </thead>
-          <tbody id="table-body"></tbody>
-        </table>
-      </div>
+          <div class="data-table-container" style="box-shadow: var(--shadow-md); max-height: 460px; overflow-y: auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="text-align: center;">月份</th>
+                  <th>油種代號</th>
+                  <th style="text-align: center;">配油濃度 (%)</th>
+                  <th style="text-align: right;">對應落筒筆數</th>
+                  <th style="text-align: right;">絲餅產出量 (Ton)</th>
+                  <th style="text-align: right; color: var(--accent-cyan);">助劑原液耗量 (KG)</th>
+                  <th style="text-align: right;">折合油水總量 (KG)</th>
+                </tr>
+              </thead>
+              <tbody id="hist-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 分頁二：單機日耗與配油濃度基準 (原 13 筆 ConsumptionSummary_Table 依據) -->
+        <div id="oil-subtab-machine" style="display: none;">
+          <div style="background: rgba(6, 182, 212, 0.08); border: 1px solid rgba(6, 182, 212, 0.28); border-radius: var(--radius-sm); padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.84rem; color: var(--text-muted); line-height: 1.5;">
+            ℹ️ <strong>基準來源說明：</strong>此表串接廠內計量站實測紀錄（<code>dbo.ConsumptionSummary_Table</code>），為上方 5 張監控卡片「<strong>日耗 d (KG/天)</strong>」與「<strong>配油濃度 (%)</strong>」之參數推導依據。
+          </div>
+
+          <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.1rem 1.25rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+              <div>
+                <label style="font-size: 0.82rem; color: var(--text-dim); display: block; margin-bottom: 0.25rem;">依油種篩選：</label>
+                <select class="input-field" id="filter-oil" onchange="applyFilters()" style="min-width: 160px;">
+                  <option value="all">全部油種 (5種)</option>
+                  <option value="B-1823">B-1823</option>
+                  <option value="P-1213">P-1213</option>
+                  <option value="T-1206">T-1206</option>
+                  <option value="T-2227">T-2227</option>
+                  <option value="XF-5010">XF-5010</option>
+                </select>
+              </div>
+
+              <div>
+                <label style="font-size: 0.82rem; color: var(--text-dim); display: block; margin-bottom: 0.25rem;">依機台篩選：</label>
+                <select class="input-field" id="filter-machine" onchange="applyFilters()" style="min-width: 140px;">
+                  <option value="all">全部機台 (8台)</option>
+                  <option value="001">機台 001</option>
+                  <option value="002">機台 002</option>
+                  <option value="003">機台 003</option>
+                  <option value="004">機台 004</option>
+                  <option value="011">機台 011</option>
+                  <option value="012">機台 012</option>
+                  <option value="013">機台 013</option>
+                  <option value="014">機台 014</option>
+                </select>
+              </div>
+            </div>
+
+            <span id="filtered-count" style="font-size: 0.88rem; color: var(--text-muted);">顯示中：13 筆資料</span>
+          </div>
+
+          <div class="data-table-container" style="box-shadow: var(--shadow-md);">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 50px;">#</th>
+                  <th>油種</th>
+                  <th>機台</th>
+                  <th>開始日期</th>
+                  <th>結束日期</th>
+                  <th style="text-align: center;">統計天數</th>
+                  <th style="text-align: right; color: var(--accent-cyan);">⭐ 每日助劑耗量 (KG/天)</th>
+                  <th style="text-align: right;">該油種_助劑原液總耗量 (KG)</th>
+                  <th style="text-align: right;">該油種_油水總耗量 (KG)</th>
+                  <th style="text-align: center;">配油濃度 (%)</th>
+                </tr>
+              </thead>
+              <tbody id="table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- ======================================================== -->
@@ -432,7 +500,7 @@
               <h3 style="font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem;">
                 <span>📈</span> 鐵砂水位走勢與未來預測折線圖 (抓 2~3 個月)
               </h3>
-              <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem;">包含每日換裝耗用與到貨入庫排程，X 軸精準日期呈現</p>
+              <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem;">以今日為起點，包含每日換裝耗用與到貨入庫排程</p>
             </div>
             <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
               <select class="input-field" id="sand-trend-timerange-select" onchange="renderSandTrendChart()"
@@ -624,7 +692,7 @@
 
         <div class="stat-card">
           <div class="stat-header" style="display:flex; justify-content:space-between; align-items:center;">
-            <span class="stat-title">次月 AI 預測原油需求</span>
+            <span class="stat-title">次月 AI 預測助劑原液需求</span>
             <span class="stat-icon" style="background: rgba(168, 85, 247, 0.15); color: #a855f7;">🧠</span>
           </div>
           <div class="stat-value" id="fc-card-next-kg" style="color: #a855f7; font-size: 1.55rem;">3,850 <span style="font-size: 0.95rem; font-weight: 500;">KG</span></div>
@@ -687,7 +755,7 @@
               <span>📈</span> 【T-2227 (濃度 8%)】歷年月耗油量實績與未來 6 個月淡旺季預測曲線
             </h3>
             <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: var(--text-muted);">
-              縱軸直接呈現「該油種每月原油耗用量 (KG)」，右側紫色折線（Trend）即為預測未來半年（6 個月）每月油劑使用量 (KG) 與 95% 信賴區間
+              縱軸直接呈現「該油種每月助劑原液耗用量 (KG)」，右側紫色折線（Trend）即為預測未來半年（6 個月）每月油劑使用量 (KG) 與 95% 信賴區間
             </p>
           </div>
         </div>
@@ -703,7 +771,7 @@
       <section class="card" style="padding: 1.15rem 1.25rem;">
         <div style="margin-bottom: 0.85rem;">
           <h3 id="forecast-table-title" style="margin: 0; font-size: 1.08rem; display: flex; align-items: center; gap: 0.5rem;">
-            <span>📋</span> 【T-2227 (濃度 8%)】未來 6 個月原油需求預測、淡旺季與動態安全庫存決策表
+            <span>📋</span> 【T-2227 (濃度 8%)】未來 6 個月助劑原液需求預測、淡旺季與動態安全庫存決策表
           </h3>
           <p style="margin: 0.2rem 0 0 0; font-size: 0.78rem; color: var(--text-muted);">
             直接依據該油種配油濃度與交期，自動換算未來半年每月油劑使用量 (KG)、油水總量與動態再訂購點 (ROP)
@@ -715,7 +783,7 @@
             <thead>
               <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); background: var(--bg-inset);">
                 <th style="padding: 0.65rem 0.4rem; text-align: center; width: 12%;">預測月份</th>
-                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 13%; color: var(--accent-amber);">預測原油耗量</th>
+                <th style="padding: 0.65rem 0.4rem; text-align: center; width: 13%; color: var(--accent-amber);">預測助劑耗量</th>
                 <th style="padding: 0.65rem 0.4rem; text-align: center; width: 15%;">95% 信賴區間</th>
                 <th style="padding: 0.65rem 0.4rem; text-align: center; width: 14%; color: var(--accent-cyan);">折合油水總量</th>
                 <th style="padding: 0.65rem 0.4rem; text-align: center; width: 10%;">季節指數</th>
@@ -736,7 +804,7 @@
   <div id="restock-modal" class="modal-backdrop">
     <div class="modal-content" style="max-width: 500px;">
       <div class="modal-header">
-        <div class="modal-title">📦 紡絲原油進貨入庫回補</div>
+        <div class="modal-title">📦 紡絲助劑進貨入庫回補</div>
         <button class="modal-close" onclick="closeRestockModal()">&times;</button>
       </div>
       <div style="margin-bottom: 1.25rem;">
@@ -759,13 +827,13 @@
         <div style="font-size:0.82rem; color:var(--text-dim); margin-bottom:1rem;">
           快捷數量：
           <button type="button" class="btn btn-secondary btn-sm" onclick="setRestockQty(200)"
-            style="padding:0.2rem 0.5rem; font-size:0.75rem;">+200 KG (1桶)</button>
+            style="padding:0.2rem 0.5rem; font-size:0.75rem;">+200 KG</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="setRestockQty(600)"
-            style="padding:0.2rem 0.5rem; font-size:0.75rem;">+600 KG (3桶)</button>
+            style="padding:0.2rem 0.5rem; font-size:0.75rem;">+600 KG</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="setRestockQty(1000)"
-            style="padding:0.2rem 0.5rem; font-size:0.75rem;">+1,000 KG (5桶)</button>
+            style="padding:0.2rem 0.5rem; font-size:0.75rem;">+1,000 KG</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="setRestockQty(2000)"
-            style="padding:0.2rem 0.5rem; font-size:0.75rem;">+2,000 KG (10桶)</button>
+            style="padding:0.2rem 0.5rem; font-size:0.75rem;">+2,000 KG</button>
         </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
@@ -801,14 +869,14 @@
         </div>
 
         <p style="font-size: 0.85rem; color: #475569; margin-bottom: 1rem;">
-          說明：下列紡絲助劑庫存量已達或低於再訂購點 (ROP)，為確保機台連續生產不致斷料停機，建請立即核准向指定油品供應商發出採購訂單。
+          說明：下列紡絲助劑庫存量已達或低於再訂購點 (ROP)，為確保機台連續生產不致斷料停機，建請立即核准向指定助劑供應商發出採購訂單。
         </p>
 
         <table class="po-table">
           <thead>
             <tr>
               <th style="text-align:center;">項次</th>
-              <th>油品代號</th>
+              <th>助劑代號</th>
               <th>目前存量</th>
               <th>再訂購點 (ROP)</th>
               <th>安全庫存 (SS)</th>
@@ -821,7 +889,7 @@
         </table>
 
         <div style="font-size: 0.82rem; color: #64748b; line-height: 1.5; margin-bottom: 1.5rem;">
-          備註：建議請購量依補足至健康庫存水位計算，採整桶倍數（每標準桶 200 KG 原油）發單，依 Lead Time 天數送達紡絲現場。
+          備註：建議請購量依補足至健康庫存水位計算，依安全週轉天數換算建議補貨公斤數（KG）發單，依 Lead Time 天數送達紡絲現場。
         </div>
 
         <!-- 簽核欄位 -->
@@ -1129,7 +1197,7 @@
     </div>
   </footer>
 
-  <script src="js/app.js?v=20261205_v47"></script>
+  <script src="js/app.js?v=20261205_v54"></script>
 </body>
 
 </html>
